@@ -363,7 +363,7 @@ tr:hover td{background:#fafafa}
   <div class="sb-link" onclick="nav('fleet')"><span class="sb-ic">📋</span>Fleet Orders</div>
   <div class="sb-link" onclick="nav('invoice')"><span class="sb-ic">🧾</span>Transport Invoice</div>
   <div class="sb-link" onclick="nav('cfainvoice')"><span class="sb-ic">📋</span>CFA Invoice</div>
-  <div class="sb-link" onclick="nav('payments')"><span class="sb-ic">💳</span>Payments</div>
+  <div class="sb-link" onclick="nav('payments')"><span class="sb-ic">💳</span>Payments<span class="sb-bdg" id="payBdg" style="display:none;background:var(--gn)">0</span></div>
   <div class="sb-link" onclick="nav('lrs')"><span class="sb-ic">📁</span>LR Documents</div>
   <div class="sb-sec">Reports</div>
   <div class="sb-link" onclick="nav('overdue')"><span class="sb-ic">⚠</span>Overdues<span class="sb-bdg" id="odBdg" style="display:none">0</span></div>
@@ -415,7 +415,7 @@ tr:hover td{background:#fafafa}
       <div class="fg"><label>&nbsp;</label><button class="btn btn-p" onclick="addTrip()">Add Trip</button></div>
     </div>
   </div></div>
-  <div class="card"><div class="ch"><span class="ct">Trips Register</span><input oninput="filterTable('tripTable',this.value)" placeholder="Search..." style="margin-left:auto;padding:4px 8px;border:1px solid var(--bd);border-radius:6px;font-size:12px;background:var(--bg2);color:var(--tx1);width:130px"></div><div class="tw"><table id="tripTable"><thead><tr><th>#</th><th>Vehicle</th><th>LR No</th><th>Date</th><th>Client</th><th>Destination</th><th>Amount</th><th>Source</th></tr></thead><tbody></tbody></table></div></div>
+  <div class="card"><div class="ch"><span class="ct">Trips Register</span></div><div class="tw"><table id="tripTable"><thead><tr><th>#</th><th>Vehicle</th><th>LR No</th><th>Date</th><th>Client</th><th>Destination</th><th>Amount</th><th>Source</th></tr></thead><tbody></tbody></table></div></div>
 </div>
 
 <!-- TRANSPORT INVOICE -->
@@ -470,7 +470,7 @@ tr:hover td{background:#fafafa}
       <button class="btn btn-gh" onclick="clearInvForm()">Clear</button>
     </div>
   </div></div>
-  <div class="card"><div class="ch"><span class="ct">Invoice Register</span><input oninput="filterTable('invTable',this.value)" placeholder="Search..." style="margin-left:auto;padding:4px 8px;border:1px solid var(--bd);border-radius:6px;font-size:12px;background:var(--bg2);color:var(--tx1);width:130px"></div><div class="tw"><table id="invTable"><thead><tr><th>#</th><th>Date</th><th>Invoice No</th><th>Client</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead><tbody></tbody></table></div></div>
+  <div class="card"><div class="ch"><span class="ct">Invoice Register</span></div><div class="tw"><table id="invTable"><thead><tr><th>#</th><th>Date</th><th>Invoice No</th><th>Client</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead><tbody></tbody></table></div></div>
 </div>
 
 <!-- CFA INVOICE -->
@@ -511,12 +511,13 @@ tr:hover td{background:#fafafa}
     <button class="btn btn-r" id="cfaCancBtn" style="display:none" onclick="resetCfaBtn();clearCfaForm()">Cancel Edit</button>
     <button class="btn btn-gh" onclick="clearCfaForm()">Clear</button>
   </div>
-  <div class="card" style="margin-top:10px"><div class="ch"><span class="ct">Saved CFA Invoices</span><input oninput="filterTable('cfaTable',this.value)" placeholder="Search..." style="margin-left:auto;padding:4px 8px;border:1px solid var(--bd);border-radius:6px;font-size:12px;background:var(--bg2);color:var(--tx1);width:130px"></div><div class="tw"><table id="cfaTable"><thead><tr><th>#</th><th>Bill No</th><th>Date</th><th>Location</th><th>Type</th><th>Amount</th><th>Actions</th></tr></thead><tbody></tbody></table></div></div>
+  <div class="card" style="margin-top:10px"><div class="ch"><span class="ct">Saved CFA Invoices</span></div><div class="tw"><table id="cfaTable"><thead><tr><th>#</th><th>Bill No</th><th>Date</th><th>Location</th><th>Type</th><th>Amount</th><th>Actions</th></tr></thead><tbody></tbody></table></div></div>
 </div>
 
 <!-- PAYMENTS -->
 <div id="payments" class="pg">
   <div class="ph"><div><div class="ph-title">Payments</div><div class="ph-sub">Record payments received</div></div></div>
+  <div class="card" id="agentCard"><div class="ch"><span class="ct">📩 From Email — Payments to Confirm <span id="agentCnt" style="font-weight:400;color:var(--tx3)"></span></span><button class="btn btn-sm" onclick="agentCheck(true)">↻ Check now</button></div><div class="cb" id="agentBody"><div style="font-size:12px;color:var(--tx3)">Not connected. Add the agent link and token in <b>Settings → Email Payment Agent</b>.</div></div></div>
   <div class="card"><div class="ch"><span class="ct">Record Payment</span></div><div class="cb">
     <div class="fgr">
       <div class="fg"><label>Invoice No</label><input type="text" id="p_inv" class="w140" oninput="autoFP()"></div>
@@ -529,7 +530,7 @@ tr:hover td{background:#fafafa}
     </div>
     <div id="p_info" style="font-size:12px;color:var(--tx2);margin-top:6px"></div>
   </div></div>
-  <div class="card"><div class="ch"><span class="ct">Payment Register</span><input oninput="filterTable('payTable',this.value)" placeholder="Search..." style="margin-left:auto;padding:4px 8px;border:1px solid var(--bd);border-radius:6px;font-size:12px;background:var(--bg2);color:var(--tx1);width:130px"></div><div class="tw"><table id="payTable"><thead><tr><th>#</th><th>Invoice No</th><th>Amount</th><th>Date</th><th>TDS</th><th>Rate Diff</th><th>Net</th><th>Actions</th></tr></thead><tbody></tbody></table></div></div>
+  <div class="card"><div class="ch"><span class="ct">Payment Register</span></div><div class="tw"><table id="payTable"><thead><tr><th>#</th><th>Invoice No</th><th>Amount</th><th>Date</th><th>TDS</th><th>Rate Diff</th><th>Net</th><th>Actions</th></tr></thead><tbody></tbody></table></div></div>
 </div>
 
 <!-- LR DOCUMENTS -->
@@ -550,7 +551,7 @@ tr:hover td{background:#fafafa}
 <!-- OVERDUES -->
 <div id="overdue" class="pg">
   <div class="ph"><div><div class="ph-title">Overdues</div><div class="ph-sub">Invoices not yet paid</div></div></div>
-  <div class="card"><div class="ch"><span class="ct">Unpaid Invoices</span><input oninput="filterTable('odTable',this.value)" placeholder="Search..." style="margin-left:auto;padding:4px 8px;border:1px solid var(--bd);border-radius:6px;font-size:12px;background:var(--bg2);color:var(--tx1);width:130px"></div><div class="tw"><table id="odTable"><thead><tr><th>#</th><th>Date</th><th>Invoice No</th><th>Client</th><th>Amount</th><th>Days Old</th><th>Action</th></tr></thead><tbody></tbody></table></div></div>
+  <div class="card"><div class="ch"><span class="ct">Unpaid Invoices</span></div><div class="tw"><table id="odTable"><thead><tr><th>#</th><th>Date</th><th>Invoice No</th><th>Client</th><th>Amount</th><th>Days Old</th><th>Action</th></tr></thead><tbody></tbody></table></div></div>
 </div>
 
 <!-- MAILS -->
@@ -633,6 +634,11 @@ tr:hover td{background:#fafafa}
   <div class="card"><div class="ch"><span class="ct">Client Profiles</span></div><div class="cb">
     <div class="fgr"><div class="fg"><label>Name</label><input type="text" id="cl_n" class="w180"></div><div class="fg"><label>GSTIN</label><input type="text" id="cl_g" class="w180"></div><div class="fg"><label>Address</label><input type="text" id="cl_a" class="w240"></div><div class="fg"><label>State</label><input type="text" id="cl_s" class="w160" placeholder="State, Code: XX"></div><div class="fg"><label>&nbsp;</label><button class="btn btn-p" onclick="addCli()">Add / Update</button></div></div>
     <div id="cliList"></div>
+  </div></div>
+  <div class="card"><div class="ch"><span class="ct">Email Payment Agent</span></div><div class="cb">
+    <div class="ib">Reads CEAT payment advice emails for <b>this account's</b> mailbox and lists them under Payments for you to confirm. Each login (SSL / HE) uses its own link and token.</div>
+    <div class="fgr"><div class="fg" style="flex:1;min-width:260px"><label>Agent Web Link</label><input type="text" id="s_agUrl" style="width:100%" placeholder="https://script.google.com/macros/s/…/exec"></div><div class="fg"><label>Token</label><input type="text" id="s_agTok" class="w300" placeholder="xxxxxxxx-xxxx-…" autocomplete="off"></div></div>
+    <div class="br"><button class="btn btn-p" onclick="saveAgent()">Save</button><button class="btn" onclick="testAgent()">Test Connection</button><span id="agOK" style="font-size:12px;align-self:center"></span></div>
   </div></div>
   <div class="card"><div class="ch"><span class="ct">Data &amp; Backup</span></div><div class="cb">
     <div class="ib">Data is stored on this device only. Export regularly to keep a backup. Import to restore on a new device.</div>
@@ -751,6 +757,7 @@ function loginUser(u,obj){
   CU=u;sessionStorage.setItem('fdp_session',u);
   document.getElementById('sbUser').textContent=obj.name||u;
   loadAll();render();nav('dashboard');
+  setTimeout(function(){agentCheck(false);},800);
   document.getElementById('sbCo').textContent=COMPANY.name||'—';
 }
 function doSignIn(){
@@ -919,6 +926,7 @@ function nav(pg){
   if(pg==='tally')renderTallyPrev();
   if(pg==='mails'){checkAutoMails();renderMails();}
   if(pg==='lrs'){renderLRTable();populateLRInvList();}
+  if(pg==='payments'){renderAgent();if(Date.now()-agentLast>60000)agentCheck(false);}
   window.scrollTo(0,0);
 }
 function toggleSB(){var s=document.getElementById('sidebar'),o=document.getElementById('ov');var op=s.classList.toggle('open');if(op)o.classList.add('open');else o.classList.remove('open');}
@@ -934,11 +942,9 @@ function popDrops(){
 function render(){
   var ps=new Set(payments.map(function(p){return p.invoice}));
   var upd=invoices.filter(function(i){return !ps.has(i.invoice)});
-  var cfaUpd=(COMPANY.cfaInvoices||[]).filter(function(i){return !ps.has(i.billno);}).map(function(i){return {invoice:i.billno,invdate:i.billdate,client:i.locationLabel,total:i.afterTax,_cfa:true};});
-  var allUpd=upd.concat(cfaUpd);
-  var b=document.getElementById('odBdg');if(b){if(allUpd.length){b.style.display='';b.textContent=allUpd.length;}else b.style.display='none';}
+  var b=document.getElementById('odBdg');if(b){if(upd.length){b.style.display='';b.textContent=upd.length;}else b.style.display='none';}
   var mb=document.getElementById('mailBdg');if(mb){var uc=savedMails.filter(function(m){return !m.read}).length;if(uc){mb.style.display='';mb.textContent=uc;}else mb.style.display='none';}
-  renderDash(ps,allUpd);renderTripsT();renderInvT(ps);renderPayT();renderODT(allUpd);renderTallyPrev();
+  renderDash(ps,upd);renderTripsT();renderInvT(ps);renderPayT();renderODT(upd);renderTallyPrev();
 }
 function renderDash(ps,upd){
   var el=document.getElementById('dashDate');if(el)el.textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
@@ -958,14 +964,12 @@ function renderDash(ps,upd){
 }
 function renderTripsT(){var tb=document.querySelector('#tripTable tbody');if(!tb)return;tb.innerHTML=trips.map(function(t,i){return '<tr><td>'+(i+1)+'</td><td class="mono">'+t.vehicle+'</td><td class="mono">'+t.lr+'</td><td>'+fD(t.date)+'</td><td>'+t.client+'</td><td>'+t.dest+'</td><td class="mono pos">'+fmt(t.amount)+'</td><td><span class="bdg bg-b">'+t.source+'</span></td></tr>';}).join('')||'<tr><td colspan="8" style="text-align:center;color:var(--tx3);padding:16px">No trips yet</td></tr>';}
 function renderInvT(ps){var tb=document.querySelector('#invTable tbody');if(!tb)return;tb.innerHTML=invoices.map(function(inv,i){var pd=ps.has(inv.invoice);return '<tr><td>'+(i+1)+'</td><td>'+fD(inv.invdate)+'</td><td class="mono">'+inv.invoice+'</td><td>'+inv.client+'</td><td class="mono pos">'+fmt(inv.total)+'</td><td><span class="bdg '+(pd?'bg-g':'bg-a')+'">'+(pd?'Paid':'Unpaid')+'</span></td><td style="white-space:nowrap"><button class="btn btn-sm" onclick="printInv('+i+')">Print</button> <button class="btn btn-sm" onclick="editInv('+i+')">Edit</button> <button class="btn btn-sm btn-r" onclick="delInv('+i+')">Del</button></td></tr>';}).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--tx3);padding:16px">No invoices yet</td></tr>';}
-function renderPayT(){var tb=document.querySelector('#payTable tbody');if(!tb)return;var sorted=payments.map(function(p,i){return {p:p,i:i};}).sort(function(a,b){return (a.p.invoice||'').localeCompare(b.p.invoice||'',undefined,{numeric:true,sensitivity:'base'});});tb.innerHTML=sorted.map(function(x,n){var p=x.p,i=x.i;return '<tr><td>'+(n+1)+'</td><td class="mono">'+p.invoice+'</td><td class="mono pos">'+fmt(p.received)+'</td><td>'+fD(p.date)+'</td><td class="mono">'+fmt(p.tds)+'</td><td class="mono">'+fmt(p.rd)+'</td><td class="mono pos">'+fmt(p.net)+'</td><td style="white-space:nowrap"><button class="btn btn-sm" onclick="editPay('+i+')">Edit</button> <button class="btn btn-sm btn-r" onclick="deletePay('+i+')">Del</button></td></tr>';}).join('')||'<tr><td colspan="8" style="text-align:center;color:var(--tx3);padding:16px">No payments yet</td></tr>';}
+function renderPayT(){var tb=document.querySelector('#payTable tbody');if(!tb)return;tb.innerHTML=payments.map(function(p,i){return '<tr><td>'+(i+1)+'</td><td class="mono">'+p.invoice+(p.source==='email'?' <span title="From CEAT payment advice email" style="font-size:11px">📩</span>':'')+'</td><td class="mono pos">'+fmt(p.received)+'</td><td>'+fD(p.date)+'</td><td class="mono">'+fmt(p.tds)+'</td><td class="mono">'+fmt(p.rd)+'</td><td class="mono pos">'+fmt(p.net)+'</td><td style="white-space:nowrap"><button class="btn btn-sm" onclick="editPay('+i+')">Edit</button> <button class="btn btn-sm btn-r" onclick="deletePay('+i+')">Del</button></td></tr>';}).join('')||'<tr><td colspan="8" style="text-align:center;color:var(--tx3);padding:16px">No payments yet</td></tr>';}
 var _pEditIdx=-1;
 function editPay(idx){var p=payments[idx];if(!p)return;_pEditIdx=idx;document.getElementById('p_inv').value=p.invoice;document.getElementById('p_rec').value=p.received;document.getElementById('p_date').value=p.date;document.getElementById('p_tds').value=p.tds||0;document.getElementById('p_rd').value=p.rd||0;calcPN();autoFP();document.getElementById('payBtn').textContent='Update Payment';document.getElementById('payCancBtn').style.display='';}
 function cancelEditPay(){_pEditIdx=-1;['p_inv','p_rec','p_date','p_tds','p_rd','p_net'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('p_info').innerHTML='';document.getElementById('payBtn').textContent='Record Payment';document.getElementById('payCancBtn').style.display='none';}
 function deletePay(idx){if(!confirm('Delete this payment record?'))return;payments.splice(idx,1);autoSave();render();}
-function renderODT(upd){var tb=document.querySelector('#odTable tbody');if(!tb)return;tb.innerHTML=upd.map(function(inv,i){var d=dAgo(inv.invdate);var act=inv._cfa?'<span class="bdg bg-pu">CFA</span>':'<button class="btn btn-sm btn-a" onclick="copyRem('+invoices.indexOf(inv)+')">Copy Reminder</button>';return '<tr><td>'+(i+1)+'</td><td>'+fD(inv.invdate)+'</td><td class="mono">'+inv.invoice+'</td><td>'+inv.client+'</td><td class="mono neg">'+fmt(inv.total)+'</td><td class="'+(d>60?'neg':d>30?'warn':'')+' mono">'+d+'d</td><td>'+act+'</td></tr>';}).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--gn);padding:16px">All invoices paid! 🎉</td></tr>';var tf=document.querySelector('#odTable tfoot');if(!tf){tf=document.createElement('tfoot');document.getElementById('odTable').appendChild(tf);}var tot=upd.reduce(function(a,i){return a+i.total;},0);tf.innerHTML=upd.length?'<tr style="font-weight:600;background:var(--bg2)"><td colspan="4" style="text-align:right;padding:8px 10px">Total Outstanding</td><td class="mono neg" style="padding:8px 10px">'+fmt(tot)+'</td><td colspan="2"></td></tr>':'';}
-
-function filterTable(id,q){var rows=document.querySelectorAll('#'+id+' tbody tr');var lq=q.toLowerCase();rows.forEach(function(r){r.style.display=(!lq||r.textContent.toLowerCase().indexOf(lq)>=0)?'':'none';});}
+function renderODT(upd){var tb=document.querySelector('#odTable tbody');if(!tb)return;tb.innerHTML=upd.map(function(inv,i){var d=dAgo(inv.invdate);return '<tr><td>'+(i+1)+'</td><td>'+fD(inv.invdate)+'</td><td class="mono">'+inv.invoice+'</td><td>'+inv.client+'</td><td class="mono neg">'+fmt(inv.total)+'</td><td class="'+(d>60?'neg':d>30?'warn':'')+' mono">'+d+'d</td><td><button class="btn btn-sm btn-a" onclick="copyRem('+invoices.indexOf(inv)+')">Copy Reminder</button></td></tr>';}).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--gn);padding:16px">All invoices paid! 🎉</td></tr>';}
 
 // TRIPS
 function addTrip(){var v=document.getElementById('t_veh').value.trim(),lr=document.getElementById('t_lr').value.trim(),d=document.getElementById('t_date').value;if(!v||!lr||!d){alert('Vehicle, LR No and Date required.');return;}trips.push({vehicle:v,lr:lr,date:d,client:document.getElementById('t_cli').value.trim(),dest:document.getElementById('t_dest').value.trim(),amount:parseFloat(document.getElementById('t_amt').value)||0,source:'Manual'});['t_lr','t_cli','t_dest','t_amt'].forEach(function(id){document.getElementById(id).value='';});autoSave();render();}
@@ -978,7 +982,7 @@ function nxtInvNo(){var all=[];invoices.forEach(function(i){if(i.invoice)all.pus
 function fillCli(){var idx=parseInt(document.getElementById('i_csel').value);if(isNaN(idx)||!clients[idx])return;var c=clients[idx];document.getElementById('i_cli').value=c.name;document.getElementById('i_cgst').value=c.gstin;document.getElementById('i_caddr').value=c.addr;document.getElementById('i_cstate').value=c.state;}
 function refreshCDrop(){var sel=document.getElementById('i_csel');if(!sel)return;sel.innerHTML='<option value="">— Select or fill manually —</option>';clients.forEach(function(c,i){var o=document.createElement('option');o.value=i;o.textContent=c.name;sel.appendChild(o);});}
 function getInvData(){var base=parseFloat(document.getElementById('i_base').value)||0,hand=parseFloat(document.getElementById('i_hand').value)||0,det=parseFloat(document.getElementById('i_det').value)||0,sg=parseFloat(document.getElementById('i_sgst').value)||0,cg=parseFloat(document.getElementById('i_cgst2').value)||0,ig=parseFloat(document.getElementById('i_igst').value)||0,tds=parseFloat(document.getElementById('i_tds').value)||0,tax=base+hand+det,sgA=tax*sg/100,cgA=tax*cg/100,igA=tax*ig/100,gross=tax+sgA+cgA+igA,tdsA=gross*tds/100;var co=JSON.parse(JSON.stringify(COMPANY));co.cfaInvoices=[];return{invoice:document.getElementById('i_no').value.trim(),client:document.getElementById('i_cli').value.trim(),buyergst:document.getElementById('i_cgst').value.trim(),buyeraddr:document.getElementById('i_caddr').value.trim(),buyerstate:document.getElementById('i_cstate').value.trim(),invdate:document.getElementById('i_idate').value,podate:document.getElementById('i_podate').value,lrdate:document.getElementById('i_lrdate').value,po:document.getElementById('i_po').value.trim(),lr:document.getElementById('i_lr').value.trim(),vehicle:document.getElementById('i_veh').value,ratefrom:document.getElementById('i_from').value,dest:document.getElementById('i_to').value,depot:document.getElementById('i_depot').value.trim(),remark:document.getElementById('i_rem').value.trim(),rdate:document.getElementById('i_rdt').value,udate:document.getElementById('i_udt').value,amount:base,handling:hand,detention:det,taxable:tax,sgst:sg,sgstAmt:sgA,cgst:cg,cgstAmt:cgA,igst:ig,igstAmt:igA,tds:tds,tdsAmt:tdsA,gross:gross,total:gross,net:gross-tdsA,company:co};}
-function createInv(){var d=getInvData();if(!d.invoice){alert('Invoice No required.');return;}if(!d.client){alert('Select or enter a client.');return;}if(invoices.some(function(i){return (i.invoice||'').toLowerCase()===(d.invoice).toLowerCase();})){alert('Invoice number '+d.invoice+' already exists. Use a different invoice number.');return;}invoices.push(d);if(d.lr||d.vehicle){var ex=trips.find(function(t){return t.lr===d.lr&&t.vehicle===d.vehicle;});if(!ex)trips.push({vehicle:d.vehicle,lr:d.lr||d.invoice,date:d.lrdate||d.invdate,client:d.client,dest:d.dest,amount:d.amount,source:'Invoice: '+d.invoice});}autoSave();render();alert('Invoice '+d.invoice+' created!');clearInvForm();}
+function createInv(){var d=getInvData();if(!d.invoice){alert('Invoice No required.');return;}if(!d.client){alert('Select or enter a client.');return;}if(invoices.some(function(i){return (i.invoice||'').toLowerCase()===(d.invoice).toLowerCase();})){alert('Invoice number '+d.invoice+' already exists. Use a different invoice number.');return;}invoices.push(d);if(d.lr||d.vehicle){var ex=trips.find(function(t){return t.lr===d.lr&&t.vehicle===d.vehicle;});if(!ex)trips.push({vehicle:d.vehicle,lr:d.lr||d.invoice,date:d.lrdate||d.invdate,client:d.client,dest:d.dest,amount:d.amount,source:'Invoice: '+d.invoice});}clearInvForm();autoSave();render();alert('Invoice '+d.invoice+' created!');}
 function editInv(idx){var inv=invoices[idx];if(!inv)return;_eIdx=idx;nav('invoice');setTimeout(function(){popDrops();var ci=clients.findIndex(function(c){return c.name===inv.client});var sel=document.getElementById('i_csel');if(ci>=0){sel.value=ci;fillCli();}else sel.value='';var map={'i_no':'invoice','i_idate':'invdate','i_po':'po','i_podate':'podate','i_lr':'lr','i_lrdate':'lrdate','i_veh':'vehicle','i_from':'ratefrom','i_to':'dest','i_depot':'depot','i_rem':'remark','i_rdt':'rdate','i_udt':'udate','i_base':'amount','i_hand':'handling','i_det':'detention','i_sgst':'sgst','i_cgst2':'cgst','i_igst':'igst','i_tds':'tds'};Object.keys(map).forEach(function(k){var el=document.getElementById(k);if(el)el.value=inv[map[k]]||'';});calcG();document.getElementById('invSub').textContent='Update Invoice';document.getElementById('invSub').onclick=updateInv;document.getElementById('invCanc').style.display='';document.getElementById('invFT').textContent='Edit Invoice';},100);}
 function updateInv(){var d=getInvData();if(!d.invoice)return;invoices[_eIdx]=d;cancelEditInv();autoSave();render();alert('Invoice updated.');}
 function cancelEditInv(){_eIdx=-1;document.getElementById('invSub').textContent='Generate Invoice';document.getElementById('invSub').onclick=createInv;document.getElementById('invCanc').style.display='none';document.getElementById('invFT').textContent='New Invoice';clearInvForm();}
@@ -1074,7 +1078,7 @@ return '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>CFA Invoice '+in
 +'</div><button class="pb" onclick="window.print()">Print / Save PDF</button></body></html>';}
 
 // PAYMENTS
-function autoFP(){var v=document.getElementById('p_inv').value.trim();var i=invoices.find(function(iv){return (iv.invoice||'').toLowerCase()===v.toLowerCase();});var msg='';if(i){msg='Found: <b>'+i.client+'</b> | Total: <b>'+fmt(i.total)+'</b>';}else{var ci=(COMPANY.cfaInvoices||[]).find(function(iv){return (iv.billno||'').toLowerCase()===v.toLowerCase();});if(ci)msg='Found (CFA): <b>'+ci.locationLabel+'</b> | Total: <b>'+fmt(ci.afterTax)+'</b>';else if(v)msg='Not found';}document.getElementById('p_info').innerHTML=msg;}
+function autoFP(){var i=invoices.find(function(iv){return iv.invoice===document.getElementById('p_inv').value.trim()});document.getElementById('p_info').innerHTML=i?'Found: <b>'+i.client+'</b> | Total: <b>'+fmt(i.total)+'</b>':(document.getElementById('p_inv').value?'Not found':'');}
 function calcPN(){var r=parseFloat(document.getElementById('p_rec').value)||0,t=parseFloat(document.getElementById('p_tds').value)||0,d=parseFloat(document.getElementById('p_rd').value)||0;document.getElementById('p_net').value=fN(r-t-d);}
 ['p_rec','p_tds','p_rd'].forEach(function(id){document.getElementById(id).addEventListener('input',calcPN);});
 function addPay(){var invNo=document.getElementById('p_inv').value.trim(),d=document.getElementById('p_date').value;if(!invNo||!d){alert('Invoice No and Date required.');return;}var r=parseFloat(document.getElementById('p_rec').value)||0,t=parseFloat(document.getElementById('p_tds').value)||0,rd=parseFloat(document.getElementById('p_rd').value)||0,rec={invoice:invNo,received:r,date:d,tds:t,rd:rd,net:r-t-rd};if(_pEditIdx>=0){payments[_pEditIdx]=rec;}else{payments.push(rec);}cancelEditPay();autoSave();render();}
@@ -1181,7 +1185,7 @@ function saveCfaLocsQuiet(){var blocks=document.querySelectorAll('.cfa-loc-block
 function addCfaLoc(){saveCfaLocsQuiet();COMPANY.cfaLocations.push({label:'',plantName:'',warehouseName:'',warehouseAddr:'',buyerGst:''});renderCfaLocInputs();}
 function removeCfaLoc(btn){var blocks=document.querySelectorAll('.cfa-loc-block');if(blocks.length<=1){alert('At least one location required.');return;}saveCfaLocsQuiet();var idx=Array.from(blocks).indexOf(btn.closest('.cfa-loc-block'));COMPANY.cfaLocations.splice(idx,1);renderCfaLocInputs();}
 function saveCfaLocs(){saveCfaLocsQuiet();autoSave();renderCfaLocDrop();var ok=document.getElementById('settOK');ok.style.display='inline';setTimeout(function(){ok.style.display='none'},2500);}
-function loadSetForm(){[['s_name','name'],['s_gstin','gstin'],['s_state','state'],['s_email','email'],['s_mob','mobile'],['s_a1','addr1'],['s_a2','addr2'],['s_bank','bank'],['s_branch','branch'],['s_acc','acc'],['s_ifsc','ifsc'],['s_vc','vendorCode'],['s_sgst','sgst'],['s_cgst','cgst'],['s_igst','igst']].forEach(function(p){var el=document.getElementById(p[0]);if(el)el.value=COMPANY[p[1]]||'';});document.getElementById('s_vehs').value=(COMPANY.vehicles||[]).join('\n');document.getElementById('s_places').value=(COMPANY.places||[]).join('\n');renderCfaLocInputs();renderCliList();}
+function loadSetForm(){[['s_name','name'],['s_gstin','gstin'],['s_state','state'],['s_email','email'],['s_mob','mobile'],['s_a1','addr1'],['s_a2','addr2'],['s_bank','bank'],['s_branch','branch'],['s_acc','acc'],['s_ifsc','ifsc'],['s_vc','vendorCode'],['s_sgst','sgst'],['s_cgst','cgst'],['s_igst','igst']].forEach(function(p){var el=document.getElementById(p[0]);if(el)el.value=COMPANY[p[1]]||'';});document.getElementById('s_vehs').value=(COMPANY.vehicles||[]).join('\n');document.getElementById('s_places').value=(COMPANY.places||[]).join('\n');renderCfaLocInputs();renderCliList();var ag=agentLoad();var u=document.getElementById('s_agUrl'),t=document.getElementById('s_agTok');if(u)u.value=ag.url||'';if(t)t.value=ag.tok||'';}
 function saveSettings(){[['s_name','name'],['s_gstin','gstin'],['s_state','state'],['s_email','email'],['s_mob','mobile'],['s_a1','addr1'],['s_a2','addr2'],['s_bank','bank'],['s_branch','branch'],['s_acc','acc'],['s_ifsc','ifsc'],['s_vc','vendorCode']].forEach(function(p){COMPANY[p[1]]=(document.getElementById(p[0]).value||'').trim();});COMPANY.sgst=parseFloat(document.getElementById('s_sgst').value)||0;COMPANY.cgst=parseFloat(document.getElementById('s_cgst').value)||0;COMPANY.igst=parseFloat(document.getElementById('s_igst').value)||0;COMPANY.vehicles=document.getElementById('s_vehs').value.split('\n').map(function(v){return v.trim()}).filter(Boolean);COMPANY.places=document.getElementById('s_places').value.split('\n').map(function(p){return p.trim()}).filter(Boolean);autoSave();popDrops();refreshInvPg();document.getElementById('sbCo').textContent=COMPANY.name||'—';var ok=document.getElementById('settOK');ok.style.display='inline';setTimeout(function(){ok.style.display='none'},2500);}
 function addCli(){var name=document.getElementById('cl_n').value.trim();if(!name){alert('Client name required.');return;}var ex=clients.find(function(c){return c.name.toLowerCase()===name.toLowerCase()});if(ex){ex.gstin=document.getElementById('cl_g').value.trim();ex.addr=document.getElementById('cl_a').value.trim();ex.state=document.getElementById('cl_s').value.trim();}else clients.push({name:name,gstin:document.getElementById('cl_g').value.trim(),addr:document.getElementById('cl_a').value.trim(),state:document.getElementById('cl_s').value.trim()});['cl_n','cl_g','cl_a','cl_s'].forEach(function(id){document.getElementById(id).value='';});renderCliList();refreshCDrop();autoSave();}
 function delCli(idx){if(confirm('Remove "'+clients[idx].name+'"?')){clients.splice(idx,1);renderCliList();refreshCDrop();autoSave();}}
@@ -1233,6 +1237,143 @@ function renderFleet(){
     }).join(''):'<tr><td colspan="8" style="text-align:center;color:var(--tx3);padding:12px">No orders in this date range — truck is Idle</td></tr>';
     return '<div class="card"><div class="ch"><span class="ct">🚛 '+eQ(veh)+'</span><span class="bdg '+badgeCls+'" style="margin-left:10px">'+badgeTxt+'</span></div><div class="tw"><table><thead><tr><th>Date</th><th>Route</th><th>Client</th><th>LR No</th><th>Amount</th><th>Status</th><th>Remarks</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
   }).join('');
+}
+
+// ══════════ EMAIL PAYMENT AGENT ══════════
+// Pulls CEAT payment-advice lines from this login's Google Apps Script agent.
+// Nothing is recorded until the user ticks lines and presses Confirm.
+var agentRows=[],agentFirm='',agentErr='',agentBusy=false,agentLast=0;
+function agentLoad(){if(!CU)return{};try{return JSON.parse(localStorage.getItem(uK('ag'))||'{}')||{}}catch(e){return{}}}
+function agentSave(o){if(!CU)return;try{localStorage.setItem(uK('ag'),JSON.stringify(o))}catch(e){}}
+function agentFetch(params){
+  var ag=agentLoad();var url=(ag.url||'').trim();
+  var q='token='+encodeURIComponent((ag.tok||'').trim())+(params?'&'+params:'');
+  return fetch(url+(url.indexOf('?')>=0?'&':'?')+q,{method:'GET',redirect:'follow'})
+    .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})
+    .then(function(t){var j;try{j=JSON.parse(t)}catch(e){throw new Error('Unexpected reply — check the link');}
+      if(j&&j.error)throw new Error(j.error==='unauthorized'?'Wrong token':j.error);return j;});
+}
+function dmyToIso(s){var m=String(s||'').match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);return m?m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2):'';}
+function normInv(s){return String(s==null?'':s).trim().toLowerCase();}
+function findInvAny(no){var k=normInv(no);if(!k)return null;
+  var t=invoices.find(function(i){return normInv(i.invoice)===k;});if(t)return{kind:'Transport',total:t.total};
+  var c=(COMPANY.cfaInvoices||[]).find(function(i){return normInv(i.billno)===k;});if(c)return{kind:'CFA',total:c.afterTax};
+  return null;}
+function payExists(no){var k=normInv(no);return payments.some(function(p){return normInv(p.invoice)===k;});}
+function agentKind(r){
+  if(!normInv(r.invoiceNo))return 'adjust';       // advance / debit-note rows with no bill number
+  if(r.status==='NEEDS_REVIEW')return 'review';   // agent's arithmetic check failed
+  if(payExists(r.invoiceNo))return 'done';        // already recorded in FreightDesk
+  if(!findInvAny(r.invoiceNo))return 'unknown';   // invoice not in this login
+  return 'ready';}
+function agentCheck(manual){
+  var ag=agentLoad();
+  if(!ag.url||!ag.tok){agentRows=[];agentErr='';renderAgent();return;}
+  if(agentBusy)return;agentBusy=true;agentErr='';renderAgent();
+  agentFetch('').then(function(j){
+    agentFirm=j.firm||'';agentLast=Date.now();
+    var done=new Set((agentLoad().done||[]).map(String)),stale=[];
+    agentRows=(j.pending||[]).filter(function(r){if(done.has(String(r.id))){stale.push(String(r.id));return false;}return true;});
+    if(stale.length)agentAck(stale);              // retry acks that failed earlier
+  }).catch(function(e){agentErr=e.message||String(e);})
+  .then(function(){agentBusy=false;renderAgent();});
+}
+function agentAck(ids){
+  var chunks=[];for(var i=0;i<ids.length;i+=40)chunks.push(ids.slice(i,i+40));
+  chunks.forEach(function(ch){
+    agentFetch('action=ack&ids='+ch.map(encodeURIComponent).join(',')).then(function(){
+      var ag=agentLoad();var rm=new Set(ch);ag.done=(ag.done||[]).filter(function(x){return !rm.has(String(x));});agentSave(ag);
+    }).catch(function(){/* stays in ag.done; retried on next check */});
+  });
+}
+function agentMarkDone(ids){
+  var ag=agentLoad();ag.done=(ag.done||[]).concat(ids);agentSave(ag);
+  var rm=new Set(ids);agentRows=agentRows.filter(function(r){return !rm.has(String(r.id));});
+  agentAck(ids);
+}
+function agentGroups(){var g={},order=[];agentRows.forEach(function(r){var k=String(r.cmsNo||r.paymentDocNo||'—');if(!g[k]){g[k]=[];order.push(k);}g[k].push(r);});return{g:g,order:order};}
+function renderAgent(){
+  var body=document.getElementById('agentBody'),cnt=document.getElementById('agentCnt'),bd=document.getElementById('payBdg');
+  var nReady=agentRows.filter(function(r){return agentKind(r)==='ready';}).length;
+  if(bd){if(agentRows.length){bd.style.display='';bd.textContent=agentRows.length;}else bd.style.display='none';}
+  if(cnt)cnt.textContent=agentRows.length?'— '+agentRows.length+' line'+(agentRows.length>1?'s':'')+' · '+nReady+' ready'+(agentFirm?' · mailbox '+agentFirm:''):(agentFirm?'— mailbox '+agentFirm:'');
+  if(!body)return;
+  var ag=agentLoad();
+  if(!ag.url||!ag.tok){body.innerHTML='<div style="font-size:12px;color:var(--tx3)">Not connected. Add the agent link and token in <b>Settings → Email Payment Agent</b>.</div>';return;}
+  if(agentBusy){body.innerHTML='<div style="font-size:12px;color:var(--tx3)">Checking…</div>';return;}
+  if(agentErr){body.innerHTML='<div class="wb">Could not reach the agent: '+eQ(agentErr)+'</div>';return;}
+  if(!agentRows.length){body.innerHTML='<div style="font-size:12px;color:var(--gn)">No new CEAT payments waiting ✓</div>';return;}
+  var G=agentGroups();
+  var lbl={ready:function(f){return '<span class="bdg bg-g">'+f.kind+' ✓</span>';},done:function(){return '<span class="bdg bg-b">Already recorded</span>';},unknown:function(){return '<span class="bdg bg-a">Not in this login</span>';},review:function(){return '<span class="bdg bg-r">Needs review</span>';},adjust:function(){return '<span class="bdg bg-r">Adjustment</span>';}};
+  var h='<div style="font-size:12px;color:var(--tx2);margin-bottom:12px">Ticked lines are added to the Payment Register when you press <b>Confirm</b>. Nothing is recorded before that.</div>';
+  G.order.forEach(function(k){
+    var rs=G.g[k],r0=rs[0],tot=rs.reduce(function(a,r){return a+(+r.net||0)},0);
+    var anyBad=rs.some(function(r){var x=agentKind(r);return x==='review'||x==='adjust';});
+    h+='<div style="border:1px solid var(--bd);border-radius:var(--rs);margin-bottom:14px;overflow:hidden">'
+      +'<div style="background:var(--sf2);padding:9px 12px;font-size:12px;display:flex;gap:14px;flex-wrap:wrap;align-items:center"><b>CEAT payment · '+eQ(r0.paymentDate)+'</b><span class="mono">CMS '+eQ(k)+'</span><span class="mono">Doc '+eQ(r0.paymentDocNo)+'</span><span class="mono" style="margin-left:auto">'+rs.length+' line'+(rs.length>1?'s':'')+' · net '+(tot<0?'-':'')+fmt(tot)+'</span></div>';
+    if(anyBad)h+='<div class="wb" style="margin:10px 12px 0">This advice doesn\'t add up automatically'+(r0.note?' ('+eQ(String(r0.note).split(';')[0])+')':'')+'. Open the PDF in Gmail, record it by hand above if needed, then press <b>Mark handled</b>.</div>';
+    h+='<div class="tw"><table><thead><tr><th></th><th>Invoice</th><th>Bill Date</th><th>Gross</th><th>TDS</th><th>Disc.</th><th>Net</th><th>FreightDesk</th></tr></thead><tbody>';
+    rs.forEach(function(r){
+      var kd=agentKind(r),f=findInvAny(r.invoiceNo),can=(kd==='ready'||kd==='unknown');
+      var mism=(f&&Math.abs((+r.gross||0)-(+f.total||0))>1)?'<div style="font-size:11px;color:var(--am)">bill total '+fmt(f.total)+'</div>':'';
+      var net=+r.net||0;
+      h+='<tr><td><input type="checkbox" class="ag-ck" data-id="'+eQ(r.id)+'"'+(kd==='ready'?' checked':'')+(can?'':' disabled')+'></td>'
+        +'<td class="mono">'+eQ(r.invoiceNo||'—')+'</td><td>'+eQ(r.billDate||'')+'</td>'
+        +'<td class="mono">'+fmt(+r.gross||0)+mism+'</td>'
+        +'<td class="mono">'+fmt(+r.deduction||0)+(r.tdsSection?' <span style="font-size:10px;color:var(--tx3)">'+eQ(r.tdsSection)+'</span>':'')+'</td>'
+        +'<td class="mono">'+fmt(+r.discount||0)+'</td>'
+        +'<td class="mono '+(net<0?'neg':'pos')+'">'+(net<0?'-':'')+fmt(net)+'</td>'
+        +'<td>'+lbl[kd](f)+'</td></tr>';
+    });
+    h+='</tbody></table></div>';
+    if(anyBad)h+='<div style="padding:8px 12px;border-top:1px solid var(--bd)"><button class="btn btn-sm" onclick="agentHandled(\''+eQ(k)+'\')">Mark handled (records nothing)</button></div>';
+    h+='</div>';
+  });
+  h+='<div class="br"><button class="btn btn-g" onclick="agentConfirm()">✓ Confirm ticked payments</button></div>';
+  body.innerHTML=h;
+}
+function agentConfirm(){
+  var ids=[].map.call(document.querySelectorAll('.ag-ck:checked'),function(el){return el.getAttribute('data-id');});
+  var idSet=new Set(ids);
+  var add=agentRows.filter(function(r){var k=agentKind(r);return idSet.has(String(r.id))&&(k==='ready'||k==='unknown');});
+  var already=agentRows.filter(function(r){return agentKind(r)==='done';});
+  if(!add.length&&!already.length){alert('Tick at least one line.');return;}
+  var unk=add.filter(function(r){return !findInvAny(r.invoiceNo);}).length;
+  var tot=add.reduce(function(a,r){return a+((+r.gross||0)-(+r.deduction||0)-(+r.discount||0))},0);
+  var msg=add.length?('Record '+add.length+' payment'+(add.length===1?'':'s')+' · net '+fmt(tot)+'?'):'';
+  if(unk)msg+='\n\n'+unk+' of these invoice numbers are not in this login.';
+  if(already.length)msg+=(msg?'\n\n':'')+already.length+' line(s) already in the register will be cleared from the list.';
+  if(!confirm(msg))return;
+  var added=0;
+  add.forEach(function(r){
+    if(payExists(r.invoiceNo))return;
+    var g=+r.gross||0,t=+r.deduction||0,d=+r.discount||0;
+    payments.push({invoice:String(r.invoiceNo).trim(),received:g,date:dmyToIso(r.paymentDate)||today(),tds:t,rd:d,net:g-t-d,source:'email',cms:String(r.cmsNo||''),tdsSection:r.tdsSection||''});
+    added++;
+  });
+  saveAll();
+  agentMarkDone(add.concat(already).map(function(r){return String(r.id);}));
+  render();renderAgent();
+  if(added)alert(added+' payment'+(added===1?'':'s')+' recorded.');
+}
+function agentHandled(cms){
+  var G=agentGroups(),rs=G.g[cms]||[];if(!rs.length)return;
+  if(!confirm('Mark this CEAT advice (CMS '+cms+') as handled?\n\nThis records NOTHING in FreightDesk. Use it after you have entered these payments by hand.'))return;
+  agentMarkDone(rs.map(function(r){return String(r.id);}));renderAgent();
+}
+function saveAgent(){
+  var u=(document.getElementById('s_agUrl').value||'').trim(),t=(document.getElementById('s_agTok').value||'').trim(),ok=document.getElementById('agOK');
+  if(u&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){ok.style.color='var(--rd)';ok.textContent='Link must start with https://script.google.com/';return;}
+  var ag=agentLoad();if(ag.url!==u||ag.tok!==t){ag.done=[];}ag.url=u;ag.tok=t;agentSave(ag);
+  agentRows=[];agentFirm='';agentLast=0;ok.style.color='var(--gn)';ok.textContent='✓ Saved';
+  if(u&&t)testAgent();
+}
+function testAgent(){
+  var ok=document.getElementById('agOK');var ag=agentLoad();
+  if(!ag.url||!ag.tok){ok.style.color='var(--rd)';ok.textContent='Save a link and token first.';return;}
+  ok.style.color='var(--tx2)';ok.textContent='Testing…';
+  agentFetch('').then(function(j){ok.style.color='var(--gn)';ok.textContent='✓ Connected · mailbox '+(j.firm||'?')+' · '+(j.pending||[]).length+' line(s) waiting';agentCheck(false);})
+  .catch(function(e){ok.style.color='var(--rd)';ok.textContent='✗ '+(e.message||e);});
 }
 
 // ══════════ BOOT ══════════
