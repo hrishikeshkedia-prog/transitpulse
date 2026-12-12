@@ -1327,7 +1327,7 @@ function renderAgent(){
     var anyBad=rs.some(function(r){var x=agentKind(r);return x==='review'||x==='adjust';});
     h+='<div style="border:1px solid var(--bd);border-radius:var(--rs);margin-bottom:14px;overflow:hidden">'
       +'<div style="background:var(--sf2);padding:9px 12px;font-size:12px;display:flex;gap:14px;flex-wrap:wrap;align-items:center"><b>CEAT payment · '+eQ(r0.paymentDate)+'</b><span class="mono">CMS '+eQ(k)+'</span><span class="mono">Doc '+eQ(r0.paymentDocNo)+'</span><span class="mono" style="margin-left:auto">'+rs.length+' line'+(rs.length>1?'s':'')+' · net '+(tot<0?'-':'')+fmt(tot)+'</span></div>';
-    if(anyBad)h+='<div class="wb" style="margin:10px 12px 0">This advice doesn\'t add up automatically'+(r0.note?' ('+eQ(String(r0.note).split(';')[0])+')':'')+'. Open the PDF in Gmail, record it by hand above if needed, then press <b>Mark handled</b>.</div>';
+    if(anyBad){var gmailQ='https://mail.google.com/mail/u/0/#search/'+encodeURIComponent('CEAT '+k);h+='<div class="wb" style="margin:10px 12px 0">This advice doesn\'t add up automatically'+(r0.note?' ('+eQ(String(r0.note).split(';')[0])+')':'')+'. <a href="'+gmailQ+'" target="_blank" rel="noopener" style="color:var(--pr);font-weight:600;text-decoration:underline">Open PDF in Gmail ↗</a> — record it by hand above if needed, then press <b>Mark handled</b>.</div>';}
     h+='<div class="tw"><table><thead><tr><th></th><th>Invoice</th><th>Bill Date</th><th>Gross</th><th>TDS</th><th>Disc.</th><th>Net</th><th>FreightDesk</th></tr></thead><tbody>';
     rs.forEach(function(r){
       var kd=agentKind(r),f=findInvAny(r.invoiceNo),can=(kd==='ready'||kd==='unknown');
