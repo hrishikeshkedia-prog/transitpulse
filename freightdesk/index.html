@@ -1078,7 +1078,7 @@ return '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>CFA Invoice '+in
 +'</div><button class="pb" onclick="window.print()">Print / Save PDF</button></body></html>';}
 
 // PAYMENTS
-function autoFP(){var i=invoices.find(function(iv){return iv.invoice===document.getElementById('p_inv').value.trim()});document.getElementById('p_info').innerHTML=i?'Found: <b>'+i.client+'</b> | Total: <b>'+fmt(i.total)+'</b>':(document.getElementById('p_inv').value?'Not found':'');}
+function autoFP(){var val=document.getElementById('p_inv').value.trim();var i=invoices.find(function(iv){return iv.invoice===val;});if(!i){var cfa=(COMPANY.cfaInvoices||[]).find(function(c){return c.billno===val;});if(cfa)i={client:cfa.locationLabel,total:cfa.afterTax};}document.getElementById('p_info').innerHTML=i?'Found: <b>'+i.client+'</b> | Total: <b>'+fmt(i.total)+'</b>':(val?'Not found':'');}
 function calcPN(){var r=parseFloat(document.getElementById('p_rec').value)||0,t=parseFloat(document.getElementById('p_tds').value)||0,d=parseFloat(document.getElementById('p_rd').value)||0;document.getElementById('p_net').value=fN(r-t-d);}
 ['p_rec','p_tds','p_rd'].forEach(function(id){document.getElementById(id).addEventListener('input',calcPN);});
 function addPay(){var invNo=document.getElementById('p_inv').value.trim(),d=document.getElementById('p_date').value;if(!invNo||!d){alert('Invoice No and Date required.');return;}var r=parseFloat(document.getElementById('p_rec').value)||0,t=parseFloat(document.getElementById('p_tds').value)||0,rd=parseFloat(document.getElementById('p_rd').value)||0,rec={invoice:invNo,received:r,date:d,tds:t,rd:rd,net:r-t-rd};if(_pEditIdx>=0){payments[_pEditIdx]=rec;}else{payments.push(rec);}cancelEditPay();autoSave();render();}
