@@ -701,13 +701,13 @@ tr:hover td{background:#fafafa}
   <div id="fleetTrucks"></div>
 </div>
 
-</div><!-- /main -->
-
 <!-- LR INBOX -->
-<div id="lrinbox" class="pg" style="overflow-x:hidden">
+<div id="lrinbox" class="pg">
   <div class="ph"><div><div class="ph-title">LR Inbox</div><div class="ph-sub">LR entries from the manager — draft an invoice from each</div></div><button class="btn btn-sm" id="fbSyncBtn" onclick="syncListsToFb()" title="Push trucks/clients/places to manager app" style="margin-left:auto">↑ Sync Lists</button></div>
-  <div id="lrInboxBody" style="overflow-x:hidden"><div style="text-align:center;color:var(--tx3);padding:32px;font-size:13px">Not connected to Firebase.</div></div>
+  <div id="lrInboxBody"><div style="text-align:center;color:var(--tx3);padding:32px;font-size:13px">Not connected to Firebase.</div></div>
 </div>
+
+</div><!-- /main -->
 
 <!-- ── BOTTOM NAV (mobile) ── -->
 <div class="bot-nav">
@@ -952,8 +952,8 @@ function nav(pg){
   if(pg==='mails'){checkAutoMails();renderMails();}
   if(pg==='lrs'){renderLRTable();populateLRInvList();}
   if(pg==='payments'){renderAgent();if(Date.now()-agentLast>60000)agentCheck(false);}
-  if(pg==='lrinbox'){renderLrInbox();if(_fbUser&&!_lrUnsub)lrInboxListen();document.querySelector('.main').scrollLeft=0;}
-  window.scrollTo(0,0);
+  if(pg==='lrinbox'){renderLrInbox();if(_fbUser&&!_lrUnsub)lrInboxListen();}
+  window.scrollTo(0,0);var _mn=document.querySelector('.main');if(_mn){_mn.scrollTop=0;_mn.scrollLeft=0;}
 }
 function toggleSB(){var s=document.getElementById('sidebar'),o=document.getElementById('ov');var op=s.classList.toggle('open');if(op)o.classList.add('open');else o.classList.remove('open');}
 function closeSB(){document.getElementById('sidebar').classList.remove('open');document.getElementById('ov').classList.remove('open');}
