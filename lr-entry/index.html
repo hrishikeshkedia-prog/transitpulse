@@ -146,6 +146,10 @@ textarea{resize:none;height:60px}
             <div class="fg"><label>To</label><select id="f_to"><option value="">— Select —</option></select></div>
           </div>
           <div class="fg"><label>PO Number <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--tx3)">(optional)</span></label><input type="text" id="f_po" placeholder="PO-12345" autocomplete="off"></div>
+          <div class="row">
+            <div class="fg"><label>Reporting Date <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--tx3)">(optional)</span></label><input type="date" id="f_rdate"></div>
+            <div class="fg"><label>Unloading Date <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--tx3)">(optional)</span></label><input type="date" id="f_udate"></div>
+          </div>
           <div class="fg"><label>Photo of LR <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--tx3)">(optional)</span></label>
             <input type="file" id="f_photo" accept="image/*" capture="environment" onchange="previewPhoto()">
             <div id="photoPreview" class="photo-prev" style="display:none"><img id="photoImg" src=""></div>
@@ -293,6 +297,8 @@ function submitLR(){
   var from=document.getElementById('f_from').value;
   var to=document.getElementById('f_to').value;
   var po=document.getElementById('f_po').value.trim();
+  var rdate=document.getElementById('f_rdate').value;
+  var udate=document.getElementById('f_udate').value;
   var errEl=document.getElementById('submitErr');
   var okEl=document.getElementById('submitOK');
   errEl.style.display='none';okEl.style.display='none';
@@ -317,6 +323,7 @@ function submitLR(){
     var newDoc={
       lr:lr, date:date, truck:truck, client:client,
       from:from, to:to, po:po||'',
+      reportingDate:rdate||'', unloadingDate:udate||'',
       status:'new',
       createdAt:firebase.firestore.FieldValue.serverTimestamp(),
       createdBy:auth.currentUser?auth.currentUser.email:''
@@ -332,7 +339,7 @@ function submitLR(){
       okEl.textContent='LR '+lr+' submitted successfully!';
       okEl.style.display='';
       btn.disabled=false;btn.textContent='Submit LR';
-      ['f_lr','f_po'].forEach(function(id){document.getElementById(id).value='';});
+      ['f_lr','f_po','f_rdate','f_udate'].forEach(function(id){document.getElementById(id).value='';});
       document.getElementById('f_photo').value='';
       document.getElementById('photoPreview').style.display='none';
       document.getElementById('f_date').value=todayISO();
