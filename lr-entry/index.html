@@ -132,6 +132,10 @@ textarea{resize:none;height:60px}
   <div class="main">
     <!-- NEW LR TAB -->
     <div class="pg active" id="pg_new">
+      <div id="editBanner" style="display:none;background:var(--acbg);border:1px solid #bfdbfe;border-radius:var(--rs);padding:11px 14px;font-size:12.5px;color:#1d4ed8;margin-bottom:12px;align-items:center;justify-content:space-between;gap:10px">
+        <span>✏ Editing existing entry — make changes then tap Update LR</span>
+        <button onclick="cancelEdit()" style="background:none;border:1px solid #93c5fd;color:#1d4ed8;border-radius:4px;padding:4px 10px;font-size:12px;cursor:pointer;white-space:nowrap;flex-shrink:0">Cancel</button>
+      </div>
       <div class="card">
         <div class="ch">LR Details</div>
         <div class="cb">
@@ -312,43 +316,56 @@ function submitLR(){
   if(from===to){errEl.textContent='From and To cannot be the same.';errEl.style.display='';return;}
 
   var btn=document.getElementById('submitBtn');
-  btn.disabled=true;btn.textContent='Submitting…';
+  btn.disabled=true;btn.textContent=_editingDocId?'Updating…':'Submitting…';
 
   var photoFile=document.getElementById('f_photo').files[0];
 
-  // Deterministic doc ID: <LR-normalised>_<date>
-  var docId=lr.toUpperCase().replace(/\s+/g,'').replace(/\//g,'-')+'_'+date;
-
   function doSave(photoData){
-    var newDoc={
-      lr:lr, date:date, truck:truck, client:client,
-      from:from, to:to, po:po||'',
-      reportingDate:rdate||'', unloadingDate:udate||'',
-      status:'new',
-      createdAt:firebase.firestore.FieldValue.serverTimestamp(),
-      createdBy:auth.currentUser?auth.currentUser.email:''
-    };
-    if(photoData)newDoc.photo=photoData;
-    var ref=db.collection('lrs').doc(docId);
-    db.runTransaction(function(tx){
-      return tx.get(ref).then(function(snap){
-        if(snap.exists)throw new Error('LR '+lr+' dated '+date+' is already entered.');
-        tx.set(ref,newDoc);
-      });
-    }).then(function(){
-      okEl.textContent='LR '+lr+' submitted successfully!';
-      okEl.style.display='';
-      btn.disabled=false;btn.textContent='Submit LR';
+    var newDocId=lr.toUpperCase().replace(/\s+/g,'').replace(/\//g,'-')+'_'+date;
+    var fields={lr:lr,date:date,truck:truck,client:client,from:from,to:to,po:po||'',reportingDate:rdate||'',unloadingDate:udate||''};
+    if(photoData)fields.photo=photoData;
+
+    function onOK(msg){
+      okEl.textContent=msg;okEl.style.display='';
+      btn.disabled=false;
+      _editingDocId=null;_editingPhotoData=null;
+      document.getElementById('editBanner').style.display='none';
+      document.getElementById('submitBtn').textContent='Submit LR';
       ['f_lr','f_po','f_rdate','f_udate'].forEach(function(id){document.getElementById(id).value='';});
       document.getElementById('f_photo').value='';
       document.getElementById('photoPreview').style.display='none';
       document.getElementById('f_date').value=todayISO();
       loadHistory();
       setTimeout(function(){okEl.style.display='none';},4000);
-    }).catch(function(e){
-      errEl.textContent=e.message;errEl.style.display='';
-      btn.disabled=false;btn.textContent='Submit LR';
-    });
+    }
+    function onErr(e){errEl.textContent=e.message;errEl.style.display='';btn.disabled=false;btn.textContent=_editingDocId?'Update LR':'Submit LR';}
+
+    if(_editingDocId){
+      if(newDocId!==_editingDocId){
+        // LR no or date changed → recreate with new ID, delete old
+        var newRef=db.collection('lrs').doc(newDocId);
+        var oldRef=db.collection('lrs').doc(_editingDocId);
+        db.runTransaction(function(tx){
+          return tx.get(newRef).then(function(snap){
+            if(snap.exists)throw new Error('LR '+lr+' dated '+date+' is already entered.');
+            tx.set(newRef,Object.assign({},fields,{status:'new',createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:auth.currentUser?auth.currentUser.email:''}));
+            tx.delete(oldRef);
+          });
+        }).then(function(){onOK('LR '+lr+' updated!');}).catch(onErr);
+      } else {
+        // Same doc ID → update editable fields only
+        db.collection('lrs').doc(_editingDocId).update(fields)
+          .then(function(){onOK('LR '+lr+' updated!');}).catch(onErr);
+      }
+    } else {
+      var ref=db.collection('lrs').doc(newDocId);
+      db.runTransaction(function(tx){
+        return tx.get(ref).then(function(snap){
+          if(snap.exists)throw new Error('LR '+lr+' dated '+date+' is already entered.');
+          tx.set(ref,Object.assign({},fields,{status:'new',createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:auth.currentUser?auth.currentUser.email:''}));
+        });
+      }).then(function(){onOK('LR '+lr+' submitted successfully!');}).catch(onErr);
+    }
   }
 
   if(photoFile){
@@ -370,8 +387,50 @@ function submitLR(){
     };
     reader.readAsDataURL(photoFile);
   } else {
-    doSave(null);
+    doSave(_editingDocId?_editingPhotoData:null);
   }
+}
+
+// Edit state
+var _editingDocId=null, _editingPhotoData=null;
+
+function editLR(docId){
+  db.collection('lrs').doc(docId).get().then(function(snap){
+    if(!snap.exists){alert('Entry not found.');return;}
+    var d=snap.data();
+    _editingDocId=docId;
+    _editingPhotoData=d.photo||null;
+    document.getElementById('f_lr').value=d.lr||'';
+    document.getElementById('f_date').value=d.date||'';
+    document.getElementById('f_po').value=d.po||'';
+    document.getElementById('f_rdate').value=d.reportingDate||'';
+    document.getElementById('f_udate').value=d.unloadingDate||'';
+    document.getElementById('f_truck').value=d.truck||'';
+    document.getElementById('f_client').value=d.client||'';
+    document.getElementById('f_from').value=d.from||'';
+    document.getElementById('f_to').value=d.to||'';
+    document.getElementById('f_photo').value='';
+    if(d.photo){document.getElementById('photoImg').src=d.photo;document.getElementById('photoPreview').style.display='';}
+    else{document.getElementById('photoPreview').style.display='none';}
+    document.getElementById('submitBtn').textContent='Update LR';
+    document.getElementById('editBanner').style.display='flex';
+    showTab('new');
+    window.scrollTo(0,0);
+  });
+}
+
+function cancelEdit(){
+  _editingDocId=null;_editingPhotoData=null;
+  ['f_lr','f_po','f_rdate','f_udate'].forEach(function(id){document.getElementById(id).value='';});
+  document.getElementById('f_date').value=todayISO();
+  document.getElementById('f_truck').value='';
+  document.getElementById('f_client').value='';
+  document.getElementById('f_from').value='';
+  document.getElementById('f_to').value='';
+  document.getElementById('f_photo').value='';
+  document.getElementById('photoPreview').style.display='none';
+  document.getElementById('submitBtn').textContent='Submit LR';
+  document.getElementById('editBanner').style.display='none';
 }
 
 // History
@@ -391,9 +450,12 @@ function loadHistory(){
         var bdgCls=d.status==='drafted'?'bdg-drafted':d.status==='rejected'?'bdg-rejected':'bdg-new';
         var bdgTxt=d.status==='drafted'?'Drafted'+(d.invoice?' → '+d.invoice:''):d.status==='rejected'?'Rejected':('New');
         h+='<div class="hist-row">'
-          +'<div style="display:flex;justify-content:space-between;align-items:center">'
+          +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">'
           +'<span class="hist-lr">'+esc(d.lr)+'</span>'
+          +'<div style="display:flex;align-items:center;gap:6px;flex-shrink:0">'
           +'<span class="bdg '+bdgCls+'">'+bdgTxt+'</span>'
+          +'<button onclick="editLR(\''+esc(doc.id)+'\')" style="background:var(--sf2);border:1px solid var(--bd);color:var(--tx2);border-radius:4px;padding:3px 10px;font-size:11px;cursor:pointer;font-family:inherit">Edit</button>'
+          +'</div>'
           +'</div>'
           +'<div class="hist-meta">'+esc(d.date)+' · '+esc(d.truck)+'</div>'
           +'<div class="hist-meta">'+esc(d.client)+' · '+esc(d.from)+' → '+esc(d.to)+(d.po?' · PO: '+esc(d.po):'')+'</div>'
