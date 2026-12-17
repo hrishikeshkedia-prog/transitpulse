@@ -706,7 +706,7 @@ tr:hover td{background:#fafafa}
 <!-- LR INBOX -->
 <div id="lrinbox" class="pg">
   <div class="ph"><div><div class="ph-title">LR Inbox</div><div class="ph-sub">LR entries from the manager — draft an invoice from each</div></div><button class="btn btn-sm" id="fbSyncBtn" onclick="syncListsToFb()" title="Push trucks/clients/places to manager app" style="margin-left:auto">↑ Sync Lists</button></div>
-  <div id="lrInboxBody"><div style="text-align:center;color:var(--tx3);padding:32px;font-size:13px">Not connected to Firebase.</div></div>
+  <div id="lrInboxBody" style="overflow-x:hidden"><div style="text-align:center;color:var(--tx3);padding:32px;font-size:13px">Not connected to Firebase.</div></div>
 </div>
 
 <!-- ── BOTTOM NAV (mobile) ── -->
@@ -952,7 +952,7 @@ function nav(pg){
   if(pg==='mails'){checkAutoMails();renderMails();}
   if(pg==='lrs'){renderLRTable();populateLRInvList();}
   if(pg==='payments'){renderAgent();if(Date.now()-agentLast>60000)agentCheck(false);}
-  if(pg==='lrinbox'){renderLrInbox();if(_fbUser&&!_lrUnsub)lrInboxListen();}
+  if(pg==='lrinbox'){renderLrInbox();if(_fbUser&&!_lrUnsub)lrInboxListen();document.querySelector('.main').scrollLeft=0;}
   window.scrollTo(0,0);
 }
 function toggleSB(){var s=document.getElementById('sidebar'),o=document.getElementById('ov');var op=s.classList.toggle('open');if(op)o.classList.add('open');else o.classList.remove('open');}
@@ -1548,24 +1548,42 @@ function renderLrInbox(){
     var rateStr=rate!=null?'&#8377;'+fmt(rate):'<span style="color:var(--am)">⚠ No rate set — fill manually</span>';
     var dup=invoices.some(function(inv){return inv.lr===e.lr&&inv.lrdate===e.date;});
     var noClient=!clients.some(function(c){return c.name===e.client;});
-    h+='<div style="border-bottom:1px solid var(--bd);padding:14px 16px">'
-      +'<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">'
-      +'<span style="font-family:\'JetBrains Mono\',monospace;font-weight:700;font-size:13px">'+eQ(e.lr)+'</span>'
-      +'<span style="color:var(--tx2);font-size:12px">'+eQ(e.date)+'</span>'
-      +'<span style="font-size:12px;color:var(--tx)">'+eQ(e.client)+'</span>'
-      +'<span style="font-family:\'JetBrains Mono\',monospace;font-size:11px;color:var(--tx3);margin-left:auto">'+eQ(e.truck)+'</span>'
+    // Photo uses escaped data-uri attribute; onclick opens overlay
+    var photoHtml=e.photo
+      ?'<div style="margin:8px 0;border-radius:var(--rs);overflow:hidden;border:1px solid var(--bd);cursor:zoom-in" onclick="lrPhotoOverlay(this.querySelector(\'img\').src)">'
+        +'<img src="'+e.photo+'" style="width:100%;max-width:100%;display:block" loading="lazy"></div>'
+      :'';
+    h+='<div style="border-bottom:1px solid var(--bd);padding:14px 16px;overflow:hidden;min-width:0">'
+      // Header row: all children min-width:0 so they can shrink; truck gets flex-shrink:0 so it doesn't disappear
+      +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;min-width:0">'
+      +'<span style="font-family:\'JetBrains Mono\',monospace;font-weight:700;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">'+eQ(e.lr)+'</span>'
+      +'<span style="color:var(--tx2);font-size:12px;white-space:nowrap;flex-shrink:0">'+eQ(e.date)+'</span>'
+      +'<span style="font-size:12px;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1">'+eQ(e.client)+'</span>'
+      +'<span style="font-family:\'JetBrains Mono\',monospace;font-size:11px;color:var(--tx3);white-space:nowrap;flex-shrink:0">'+eQ(e.truck)+'</span>'
       +'</div>'
-      +'<div style="font-size:12.5px;color:var(--tx2);margin-bottom:4px">'+eQ(e.from)+' → '+eQ(e.to)+(e.po?' · PO: '+eQ(e.po):'')+'</div>'
+      +'<div style="font-size:12.5px;color:var(--tx2);margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+eQ(e.from)+' → '+eQ(e.to)+(e.po?' · PO: '+eQ(e.po):'')+'</div>'
       +'<div style="font-size:12.5px;margin-bottom:6px">Base: '+rateStr+'</div>'
-      +(dup?'<div style="color:var(--am);font-size:11px;margin-bottom:4px">⚠ An invoice with LR '+eQ(e.lr)+' already exists.</div>':'')
+      +(dup?'<div style="color:var(--am);font-size:11px;margin-bottom:4px">⚠ An invoice with LR '+eQ(e.lr)+' on '+eQ(e.date)+' already exists.</div>':'')
       +(noClient?'<div style="color:var(--am);font-size:11px;margin-bottom:4px">⚠ Client "'+eQ(e.client)+'" not in ERP clients list — save them in Settings first.</div>':'')
-      +(e.photo?'<div style="margin:8px 0;border-radius:var(--rs);overflow:hidden;border:1px solid var(--bd)"><img src="'+e.photo+'" style="width:100%;max-height:200px;object-fit:cover;display:block" loading="lazy"></div>':'')
+      +photoHtml
       +'<div style="display:flex;gap:8px;margin-top:8px">'
       +'<button class="btn btn-p btn-sm" onclick="lrDraft(\''+eQ(e._id)+'\')">Create Draft</button>'
       +'<button class="btn btn-sm" onclick="lrRejectEntry(\''+eQ(e._id)+'\',\''+eQ(e.lr)+'\')">Skip</button>'
       +'</div></div>';
   });
-  body.innerHTML='<div>'+h+'</div>';
+  body.innerHTML='<div style="overflow:hidden">'+h+'</div>';
+}
+
+function lrPhotoOverlay(src){
+  var ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:9999;display:flex;align-items:center;justify-content:center;cursor:zoom-out;padding:16px';
+  ov.setAttribute('role','dialog');
+  ov.onclick=function(){document.body.removeChild(ov);};
+  var img=document.createElement('img');
+  img.src=src;
+  img.style.cssText='max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;user-select:none';
+  ov.appendChild(img);
+  document.body.appendChild(ov);
 }
 
 function lrDraft(id){
