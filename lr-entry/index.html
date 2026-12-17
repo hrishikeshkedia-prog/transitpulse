@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1e3a5f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LR Entry">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>LR Entry</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f4f4f6;--sf:#fff;--sf2:#f0f0f2;--sf3:#e8e8ec;
+  --bd:#e0e0e6;--bd2:#c8c8d0;
+  --tx:#111118;--tx2:#55556a;--tx3:#88889a;
+  --ac:#2563EB;--ac2:#1d4ed8;--acbg:#eff6ff;
+  --gn:#059669;--gnbg:#ecfdf5;
+  --rd:#dc2626;--rdbg:#fef2f2;
+  --am:#d97706;--ambg:#fffbeb;
+  --nv:#0f172a;--nv2:#1e293b;
+  --r:10px;--rs:6px;
+  --sh:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.05);
+}
+html,body{height:100%;font-family:'Inter',sans-serif;background:var(--bg);color:var(--tx);font-size:14px;line-height:1.5;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
+/* TOPBAR */
+.topbar{background:var(--nv);color:#fff;padding:14px 18px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:100}
+.tb-title{font-size:17px;font-weight:700;letter-spacing:-.3px}
+.tb-sub{font-size:11px;opacity:.45;margin-left:4px;font-family:'JetBrains Mono',monospace}
+.tb-user{margin-left:auto;font-size:11px;opacity:.45;font-family:'JetBrains Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
+.tb-logout{margin-left:8px;background:rgba(255,255,255,.12);border:none;color:#fff;font-size:11px;padding:4px 10px;border-radius:99px;cursor:pointer;font-family:'Inter',sans-serif}
+/* OFFLINE */
+#offlineBanner{display:none;background:#92400e;color:#fff;text-align:center;font-size:12px;padding:6px}
+#offlineBanner.show{display:block}
+/* MAIN */
+.main{padding:16px 16px 80px}
+/* CARD */
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);box-shadow:var(--sh);margin-bottom:16px;overflow:hidden}
+.ch{padding:14px 16px 0;font-size:13px;font-weight:600;color:var(--tx2);letter-spacing:.03em;text-transform:uppercase}
+.cb{padding:14px 16px 16px}
+/* FORM */
+.fg{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+label{font-size:11px;font-weight:600;color:var(--tx2);letter-spacing:.05em;text-transform:uppercase}
+input,select,textarea{padding:10px 12px;border:1.5px solid var(--bd);border-radius:var(--rs);font-size:14px;font-family:'Inter',sans-serif;color:var(--tx);background:var(--sf);outline:none;width:100%;-webkit-appearance:none;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--ac)}
+textarea{resize:none;height:60px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+/* BUTTON */
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:11px 20px;border-radius:var(--rs);font-size:14px;font-weight:600;cursor:pointer;border:none;font-family:'Inter',sans-serif;transition:all .15s;text-decoration:none}
+.btn-p{background:var(--ac);color:#fff}
+.btn-p:active{background:var(--ac2)}
+.btn-g{background:var(--gn);color:#fff}
+.btn-sm{font-size:12px;padding:7px 14px}
+.btn-block{width:100%}
+.btn-r{background:var(--rdbg);color:var(--rd)}
+/* LOGIN */
+#loginWrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,#0f172a 0%,#1e3a5f 60%,#2563EB 100%)}
+.login-card{background:#fff;border-radius:16px;width:100%;max-width:360px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.login-head{background:linear-gradient(135deg,#0f172a,#2563EB);padding:24px;color:#fff;text-align:center}
+.login-title{font-size:22px;font-weight:700;letter-spacing:-.3px}
+.login-sub{font-size:12px;opacity:.5;margin-top:4px}
+.login-body{padding:22px}
+.lf{margin-bottom:14px}
+.lf label{display:block;font-size:11px;font-weight:600;color:var(--tx2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px}
+.lf input{width:100%;padding:11px 13px;border:1.5px solid var(--bd);border-radius:var(--rs);font-size:14px;font-family:'Inter',sans-serif;outline:none;transition:border-color .15s;-webkit-appearance:none}
+.lf input:focus{border-color:var(--ac)}
+#loginErr{font-size:12px;color:var(--rd);min-height:16px;margin-bottom:8px;text-align:center}
+/* STATUS */
+.inf{background:var(--acbg);border:1px solid #bfdbfe;border-radius:var(--rs);padding:11px 14px;font-size:12.5px;color:#1d4ed8;margin-bottom:14px}
+.ok{background:var(--gnbg);border:1px solid #bbf7d0;border-radius:var(--rs);padding:9px 14px;font-size:12.5px;color:#065f46;margin-top:12px}
+.err{background:var(--rdbg);border:1px solid #fecaca;border-radius:var(--rs);padding:9px 14px;font-size:12.5px;color:var(--rd);margin-top:8px}
+/* HISTORY */
+.hist-row{padding:11px 16px;border-bottom:1px solid var(--bd);font-size:12.5px}
+.hist-row:last-child{border-bottom:none}
+.hist-lr{font-weight:700;font-family:'JetBrains Mono',monospace;font-size:13px}
+.hist-meta{color:var(--tx2);margin-top:2px}
+.bdg{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.bdg-new{background:var(--ambg);color:#92400e}
+.bdg-drafted{background:var(--gnbg);color:#065f46}
+.bdg-rejected{background:var(--rdbg);color:var(--rd)}
+/* PHOTO */
+.photo-prev{margin-top:8px;border-radius:var(--rs);overflow:hidden;border:1px solid var(--bd)}
+.photo-prev img{width:100%;display:block;max-height:220px;object-fit:cover}
+/* NAV TABS */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--bd);margin-bottom:16px;background:var(--sf)}
+.tab{flex:1;padding:11px;text-align:center;font-size:12.5px;font-weight:600;color:var(--tx3);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s}
+.tab.active{color:var(--ac);border-bottom-color:var(--ac)}
+/* PAGES */
+.pg{display:none}.pg.active{display:block}
+</style>
+</head>
+<body>
+<!-- Offline banner -->
+<div id="offlineBanner">You are offline. Data entered will be saved when you reconnect.</div>
+
+<!-- Login screen -->
+<div id="loginWrap">
+  <div class="login-card">
+    <div class="login-head">
+      <div class="login-title">🚛 LR Entry</div>
+      <div class="login-sub">FreightDesk Manager App</div>
+    </div>
+    <div class="login-body">
+      <div class="lf"><label>Email</label><input type="email" id="log_em" placeholder="your@email.com" autocomplete="email"></div>
+      <div class="lf"><label>Password</label><input type="password" id="log_pw" autocomplete="current-password"></div>
+      <div id="loginErr"></div>
+      <button class="btn btn-p btn-block" onclick="doLogin()">Sign In</button>
+    </div>
+  </div>
+</div>
+
+<!-- Main app (shown after login) -->
+<div id="appWrap" style="display:none">
+  <div class="topbar">
+    <div>
+      <span class="tb-title">LR Entry</span>
+      <span class="tb-sub">Manager</span>
+    </div>
+    <span class="tb-user" id="topUser"></span>
+    <button class="tb-logout" onclick="doLogout()">Sign out</button>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('new')" id="tab_new">New LR</div>
+    <div class="tab" onclick="showTab('history')" id="tab_history">History</div>
+  </div>
+
+  <div class="main">
+    <!-- NEW LR TAB -->
+    <div class="pg active" id="pg_new">
+      <div class="card">
+        <div class="ch">LR Details</div>
+        <div class="cb">
+          <div class="row">
+            <div class="fg"><label>LR Number</label><input type="text" id="f_lr" placeholder="LR12345" autocomplete="off" spellcheck="false" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()"></div>
+            <div class="fg"><label>LR Date</label><input type="date" id="f_date"></div>
+          </div>
+          <div class="fg"><label>Truck No.</label><select id="f_truck"><option value="">— Select —</option></select></div>
+          <div class="fg"><label>Client (Billed To)</label><select id="f_client"><option value="">— Select —</option></select></div>
+          <div class="row">
+            <div class="fg"><label>From</label><select id="f_from"><option value="">— Select —</option></select></div>
+            <div class="fg"><label>To</label><select id="f_to"><option value="">— Select —</option></select></div>
+          </div>
+          <div class="fg"><label>PO Number <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--tx3)">(optional)</span></label><input type="text" id="f_po" placeholder="PO-12345" autocomplete="off"></div>
+          <div class="fg"><label>Photo of LR <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--tx3)">(optional)</span></label>
+            <input type="file" id="f_photo" accept="image/*" capture="environment" onchange="previewPhoto()">
+            <div id="photoPreview" class="photo-prev" style="display:none"><img id="photoImg" src=""></div>
+          </div>
+          <div id="submitErr" class="err" style="display:none"></div>
+          <div id="submitOK" class="ok" style="display:none"></div>
+          <button class="btn btn-g btn-block" style="margin-top:8px" onclick="submitLR()" id="submitBtn">Submit LR</button>
+        </div>
+      </div>
+      <div class="inf" id="syncStatus">Loading lists from ERP…</div>
+    </div>
+
+    <!-- HISTORY TAB -->
+    <div class="pg" id="pg_history">
+      <div class="card" style="overflow:hidden">
+        <div class="ch" style="padding-bottom:12px">Recent Entries <span style="color:var(--tx3);font-size:11px;font-weight:400">(last 20)</span></div>
+        <div id="histList"><div style="text-align:center;color:var(--tx3);padding:24px;font-size:13px">Loading…</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase SDK (compat) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+var FB_CFG = {
+  apiKey: "AIzaSyB-3cTCUgS9JQJJ7IGsE8PU5-JUFIvjJCQ",
+  authDomain: "freightdesk-a8515.firebaseapp.com",
+  projectId: "freightdesk-a8515",
+  storageBucket: "freightdesk-a8515.firebasestorage.app",
+  messagingSenderId: "614751530383",
+  appId: "1:614751530383:web:4f33b883476f146c41affa"
+};
+
+var app = firebase.initializeApp(FB_CFG);
+var auth = firebase.auth();
+var db = firebase.firestore();
+
+var ALLOWED = ['shreesatilogistics5@gmail.com','hrishikeshenterprises0@gmail.com'];
+
+// Offline detection
+window.addEventListener('online', function(){document.getElementById('offlineBanner').classList.remove('show');});
+window.addEventListener('offline', function(){document.getElementById('offlineBanner').classList.add('show');});
+if(!navigator.onLine)document.getElementById('offlineBanner').classList.add('show');
+
+// Auth state
+auth.onAuthStateChanged(function(user){
+  if(user){
+    if(ALLOWED.indexOf(user.email)<0){
+      auth.signOut();
+      showLoginErr('Access denied for this account.');
+      return;
+    }
+    document.getElementById('loginWrap').style.display='none';
+    document.getElementById('appWrap').style.display='';
+    document.getElementById('topUser').textContent=user.email;
+    loadLists();
+    loadHistory();
+    // Set default date to today
+    if(!document.getElementById('f_date').value)document.getElementById('f_date').value=todayISO();
+  } else {
+    document.getElementById('loginWrap').style.display='';
+    document.getElementById('appWrap').style.display='none';
+  }
+});
+
+function todayISO(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+
+function showLoginErr(msg){var el=document.getElementById('loginErr');el.textContent=msg;}
+
+function doLogin(){
+  var em=document.getElementById('log_em').value.trim();
+  var pw=document.getElementById('log_pw').value;
+  showLoginErr('Signing in…');
+  auth.signInWithEmailAndPassword(em,pw).catch(function(e){
+    showLoginErr(e.code==='auth/wrong-password'||e.code==='auth/user-not-found'?'Wrong email or password':e.message);
+  });
+}
+
+function doLogout(){auth.signOut();}
+
+function showTab(id){
+  ['new','history'].forEach(function(t){
+    document.getElementById('pg_'+t).classList.toggle('active',t===id);
+    document.getElementById('tab_'+t).classList.toggle('active',t===id);
+  });
+  if(id==='history')loadHistory();
+}
+
+// Load lists (trucks, clients, places) from ERP-synced Firestore doc
+var _lists = {trucks:[], clients:[], places:[]};
+function loadLists(){
+  db.collection('settings').doc('lists').get().then(function(doc){
+    if(doc.exists){
+      _lists=doc.data();
+      fillDrops();
+      document.getElementById('syncStatus').style.display='none';
+    } else {
+      document.getElementById('syncStatus').textContent='Lists not synced yet. Ask the ERP user to sync from Settings → Sync Lists.';
+    }
+  }).catch(function(e){
+    document.getElementById('syncStatus').textContent='Could not load lists: '+e.message;
+  });
+}
+
+function fillDrops(){
+  fillSel('f_truck', _lists.trucks||[], 'Select truck');
+  fillSel('f_client', _lists.clients||[], 'Select client');
+  fillSel('f_from', _lists.places||[], 'Select place');
+  fillSel('f_to', _lists.places||[], 'Select place');
+}
+
+function fillSel(id, arr, ph){
+  var sel=document.getElementById(id);if(!sel)return;
+  var cur=sel.value;
+  sel.innerHTML='<option value="">— '+ph+' —</option>';
+  arr.forEach(function(v){
+    var o=document.createElement('option');
+    o.value=v;o.textContent=v;
+    if(v===cur)o.selected=true;
+    sel.appendChild(o);
+  });
+}
+
+// Photo preview
+function previewPhoto(){
+  var file=document.getElementById('f_photo').files[0];
+  if(!file){document.getElementById('photoPreview').style.display='none';return;}
+  var r=new FileReader();
+  r.onload=function(e){
+    document.getElementById('photoImg').src=e.target.result;
+    document.getElementById('photoPreview').style.display='';
+  };
+  r.readAsDataURL(file);
+}
+
+// Submit LR
+function submitLR(){
+  var lr=document.getElementById('f_lr').value.trim();
+  var date=document.getElementById('f_date').value;
+  var truck=document.getElementById('f_truck').value;
+  var client=document.getElementById('f_client').value;
+  var from=document.getElementById('f_from').value;
+  var to=document.getElementById('f_to').value;
+  var po=document.getElementById('f_po').value.trim();
+  var errEl=document.getElementById('submitErr');
+  var okEl=document.getElementById('submitOK');
+  errEl.style.display='none';okEl.style.display='none';
+
+  if(!lr){errEl.textContent='LR Number is required.';errEl.style.display='';return;}
+  if(!date){errEl.textContent='Date is required.';errEl.style.display='';return;}
+  if(!truck){errEl.textContent='Select a truck.';errEl.style.display='';return;}
+  if(!client){errEl.textContent='Select a client.';errEl.style.display='';return;}
+  if(!from){errEl.textContent='Select From place.';errEl.style.display='';return;}
+  if(!to){errEl.textContent='Select To place.';errEl.style.display='';return;}
+  if(from===to){errEl.textContent='From and To cannot be the same.';errEl.style.display='';return;}
+
+  var btn=document.getElementById('submitBtn');
+  btn.disabled=true;btn.textContent='Submitting…';
+
+  var photoFile=document.getElementById('f_photo').files[0];
+
+  function doSave(photoData){
+    var doc={
+      lr:lr, date:date, truck:truck, client:client,
+      from:from, to:to, po:po||'',
+      status:'new',
+      createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+      createdBy:auth.currentUser?auth.currentUser.email:''
+    };
+    if(photoData)doc.photo=photoData;
+    db.collection('lrs').add(doc).then(function(){
+      okEl.textContent='LR '+lr+' submitted successfully!';
+      okEl.style.display='';
+      btn.disabled=false;btn.textContent='Submit LR';
+      // Clear form
+      ['f_lr','f_po'].forEach(function(id){document.getElementById(id).value='';});
+      document.getElementById('f_photo').value='';
+      document.getElementById('photoPreview').style.display='none';
+      document.getElementById('f_date').value=todayISO();
+      loadHistory();
+      setTimeout(function(){okEl.style.display='none';},4000);
+    }).catch(function(e){
+      errEl.textContent='Submit failed: '+e.message;errEl.style.display='';
+      btn.disabled=false;btn.textContent='Submit LR';
+    });
+  }
+
+  if(photoFile){
+    // Compress before storing
+    var reader=new FileReader();
+    reader.onload=function(ev){
+      var img=new Image();
+      img.onload=function(){
+        var canvas=document.createElement('canvas');
+        var maxW=800,maxH=800;
+        var w=img.width,h=img.height;
+        if(w>maxW){h=Math.round(h*maxW/w);w=maxW;}
+        if(h>maxH){w=Math.round(w*maxH/h);h=maxH;}
+        canvas.width=w;canvas.height=h;
+        canvas.getContext('2d').drawImage(img,0,0,w,h);
+        doSave(canvas.toDataURL('image/jpeg',0.6));
+      };
+      img.src=ev.target.result;
+    };
+    reader.readAsDataURL(photoFile);
+  } else {
+    doSave(null);
+  }
+}
+
+// History
+var _histUnsub=null;
+function loadHistory(){
+  if(_histUnsub){_histUnsub();_histUnsub=null;}
+  var user=auth.currentUser;if(!user)return;
+  var list=document.getElementById('histList');
+  list.innerHTML='<div style="text-align:center;color:var(--tx3);padding:24px;font-size:13px">Loading…</div>';
+  _histUnsub=db.collection('lrs')
+    .where('createdBy','==',user.email)
+    .orderBy('createdAt','desc').limit(20)
+    .onSnapshot(function(snap){
+      if(snap.empty){list.innerHTML='<div style="text-align:center;color:var(--tx3);padding:24px;font-size:13px">No entries yet.</div>';return;}
+      var h='';
+      snap.forEach(function(doc){
+        var d=doc.data();
+        var bdgCls=d.status==='drafted'?'bdg-drafted':d.status==='rejected'?'bdg-rejected':'bdg-new';
+        var bdgTxt=d.status==='drafted'?'Drafted'+(d.invoice?' → '+d.invoice:''):d.status==='rejected'?'Rejected':('New');
+        h+='<div class="hist-row">'
+          +'<div style="display:flex;justify-content:space-between;align-items:center">'
+          +'<span class="hist-lr">'+esc(d.lr)+'</span>'
+          +'<span class="bdg '+bdgCls+'">'+bdgTxt+'</span>'
+          +'</div>'
+          +'<div class="hist-meta">'+esc(d.date)+' · '+esc(d.truck)+'</div>'
+          +'<div class="hist-meta">'+esc(d.client)+' · '+esc(d.from)+' → '+esc(d.to)+(d.po?' · PO: '+esc(d.po):'')+'</div>'
+          +(d.status==='rejected'&&d.rejectedNote?'<div style="color:var(--rd);font-size:11px;margin-top:2px">Note: '+esc(d.rejectedNote)+'</div>':'')
+          +'</div>';
+      });
+      list.innerHTML=h;
+    }, function(e){
+      list.innerHTML='<div class="err">Could not load history: '+e.message+'</div>';
+    });
+}
+
+function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// Service Worker registration
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').catch(function(){});
+}
+</script>
+</body>
+</html>

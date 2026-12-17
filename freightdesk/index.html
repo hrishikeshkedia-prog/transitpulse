@@ -364,6 +364,7 @@ tr:hover td{background:#fafafa}
   <div class="sb-link" onclick="nav('invoice')"><span class="sb-ic">🧾</span>Transport Invoice</div>
   <div class="sb-link" onclick="nav('cfainvoice')"><span class="sb-ic">📋</span>CFA Invoice</div>
   <div class="sb-link" onclick="nav('payments')"><span class="sb-ic">💳</span>Payments<span class="sb-bdg" id="payBdg" style="display:none;background:var(--gn)">0</span></div>
+  <div class="sb-link" onclick="nav('lrinbox')"><span class="sb-ic">📥</span>LR Inbox<span class="sb-bdg" id="lrBdg" style="display:none;background:var(--am)">0</span></div>
   <div class="sb-link" onclick="nav('lrs')"><span class="sb-ic">📁</span>LR Documents</div>
   <div class="sb-sec">Reports</div>
   <div class="sb-link" onclick="nav('overdue')"><span class="sb-ic">⚠</span>Overdues<span class="sb-bdg" id="odBdg" style="display:none">0</span></div>
@@ -421,6 +422,7 @@ tr:hover td{background:#fafafa}
 <!-- TRANSPORT INVOICE -->
 <div id="invoice" class="pg">
   <div class="ph"><div><div class="ph-title">Transport Invoice</div><div class="ph-sub">GST-compliant tax invoices</div></div></div>
+  <div class="wb" id="lrDraftBanner" style="display:none"></div>
   <div class="ob2" id="gstDisp">—</div>
   <div class="card"><div class="ch"><span class="ct" id="invFT">New Invoice</span></div><div class="cb">
     <div class="sdiv">Client / Buyer</div>
@@ -645,6 +647,16 @@ tr:hover td{background:#fafafa}
     <div class="fgr"><div class="fg"><label>Billed to</label><select id="rt_cli" class="w240"></select></div><div class="fg"><label>From</label><select id="rt_from" class="w160"></select></div><div class="fg"><label>To</label><select id="rt_to" class="w160"></select></div><div class="fg"><label>Base freight (&#8377;)</label><input type="number" id="rt_base" class="w120" min="0" step="1"></div><div class="fg"><label>&nbsp;</label><button class="btn btn-p" onclick="addRate()">Add / Update</button></div></div>
     <div id="rateList"></div>
   </div></div>
+  <div class="card"><div class="ch"><span class="ct">Firebase / LR Inbox</span></div><div class="cb">
+    <div class="ib">Signs this ERP account into Firebase so the LR Inbox tab receives entries from the manager. Only the HE account uses this.</div>
+    <div id="fbStatus" style="font-size:13px;margin-bottom:10px;color:var(--tx3)">Not connected</div>
+    <div id="fbConnForm">
+      <div class="fgr"><div class="fg"><label>Firebase Email</label><input type="email" id="fb_em_s" class="w240" placeholder="hrishikeshenterprises0@gmail.com"></div></div>
+      <div class="fgr"><div class="fg"><label>Password</label><input type="password" id="fb_pw_s" class="w200"></div></div>
+      <div class="br"><button class="btn btn-p" onclick="doFbSignIn()">Connect</button><button class="btn" onclick="syncListsToFb()" style="margin-left:8px">↑ Sync Lists to Manager</button></div>
+      <div id="fbConnErr" style="color:var(--am);font-size:12px;margin-top:6px"></div>
+    </div>
+  </div></div>
   <div class="card"><div class="ch"><span class="ct">Data &amp; Backup</span></div><div class="cb">
     <div class="ib">Data is stored on this device only. Export regularly to keep a backup. Import to restore on a new device.</div>
     <div class="br"><button class="btn btn-p" onclick="exportData()">⬇ Export Backup</button><label class="btn" style="cursor:pointer">📂 Import Backup<input type="file" accept=".json" style="display:none" onchange="importData(event)"></label><button class="btn btn-r" onclick="confirmReset()">🗑 Reset Data</button></div>
@@ -690,6 +702,12 @@ tr:hover td{background:#fafafa}
 </div>
 
 </div><!-- /main -->
+
+<!-- LR INBOX -->
+<div id="lrinbox" class="pg">
+  <div class="ph"><div><div class="ph-title">LR Inbox</div><div class="ph-sub">LR entries from the manager — draft an invoice from each</div></div><button class="btn btn-sm" id="fbSyncBtn" onclick="syncListsToFb()" title="Push trucks/clients/places to manager app" style="margin-left:auto">↑ Sync Lists</button></div>
+  <div id="lrInboxBody"><div style="text-align:center;color:var(--tx3);padding:32px;font-size:13px">Not connected to Firebase.</div></div>
+</div>
 
 <!-- ── BOTTOM NAV (mobile) ── -->
 <div class="bot-nav">
@@ -932,6 +950,7 @@ function nav(pg){
   if(pg==='mails'){checkAutoMails();renderMails();}
   if(pg==='lrs'){renderLRTable();populateLRInvList();}
   if(pg==='payments'){renderAgent();if(Date.now()-agentLast>60000)agentCheck(false);}
+  if(pg==='lrinbox'){renderLrInbox();if(_fbUser&&!_lrUnsub)lrInboxListen();}
   window.scrollTo(0,0);
 }
 function toggleSB(){var s=document.getElementById('sidebar'),o=document.getElementById('ov');var op=s.classList.toggle('open');if(op)o.classList.add('open');else o.classList.remove('open');}
@@ -987,7 +1006,7 @@ function nxtInvNo(){var all=[];invoices.forEach(function(i){if(i.invoice)all.pus
 function fillCli(){var idx=parseInt(document.getElementById('i_csel').value);if(isNaN(idx)||!clients[idx])return;var c=clients[idx];document.getElementById('i_cli').value=c.name;document.getElementById('i_cgst').value=c.gstin;document.getElementById('i_caddr').value=c.addr;document.getElementById('i_cstate').value=c.state;}
 function refreshCDrop(){var sel=document.getElementById('i_csel');if(!sel)return;sel.innerHTML='<option value="">— Select or fill manually —</option>';clients.forEach(function(c,i){var o=document.createElement('option');o.value=i;o.textContent=c.name;sel.appendChild(o);});}
 function getInvData(){var base=parseFloat(document.getElementById('i_base').value)||0,hand=parseFloat(document.getElementById('i_hand').value)||0,det=parseFloat(document.getElementById('i_det').value)||0,sg=parseFloat(document.getElementById('i_sgst').value)||0,cg=parseFloat(document.getElementById('i_cgst2').value)||0,ig=parseFloat(document.getElementById('i_igst').value)||0,tds=parseFloat(document.getElementById('i_tds').value)||0,tax=base+hand+det,sgA=tax*sg/100,cgA=tax*cg/100,igA=tax*ig/100,gross=tax+sgA+cgA+igA,tdsA=gross*tds/100;var co=JSON.parse(JSON.stringify(COMPANY));co.cfaInvoices=[];return{invoice:document.getElementById('i_no').value.trim(),client:document.getElementById('i_cli').value.trim(),buyergst:document.getElementById('i_cgst').value.trim(),buyeraddr:document.getElementById('i_caddr').value.trim(),buyerstate:document.getElementById('i_cstate').value.trim(),invdate:document.getElementById('i_idate').value,podate:document.getElementById('i_podate').value,lrdate:document.getElementById('i_lrdate').value,po:document.getElementById('i_po').value.trim(),lr:document.getElementById('i_lr').value.trim(),vehicle:document.getElementById('i_veh').value,ratefrom:document.getElementById('i_from').value,dest:document.getElementById('i_to').value,depot:document.getElementById('i_depot').value.trim(),remark:document.getElementById('i_rem').value.trim(),rdate:document.getElementById('i_rdt').value,udate:document.getElementById('i_udt').value,amount:base,handling:hand,detention:det,taxable:tax,sgst:sg,sgstAmt:sgA,cgst:cg,cgstAmt:cgA,igst:ig,igstAmt:igA,tds:tds,tdsAmt:tdsA,gross:gross,total:gross,net:gross-tdsA,company:co};}
-function createInv(){var d=getInvData();if(!d.invoice){alert('Invoice No required.');return;}if(!d.client){alert('Select or enter a client.');return;}if(invoices.some(function(i){return (i.invoice||'').toLowerCase()===(d.invoice).toLowerCase();})){alert('Invoice number '+d.invoice+' already exists. Use a different invoice number.');return;}invoices.push(d);if(d.lr||d.vehicle){var ex=trips.find(function(t){return t.lr===d.lr&&t.vehicle===d.vehicle;});if(!ex)trips.push({vehicle:d.vehicle,lr:d.lr||d.invoice,date:d.lrdate||d.invdate,client:d.client,dest:d.dest,amount:d.amount,source:'Invoice: '+d.invoice});}clearInvForm();autoSave();render();alert('Invoice '+d.invoice+' created!');}
+function createInv(){var d=getInvData();if(!d.invoice){alert('Invoice No required.');return;}if(!d.client){alert('Select or enter a client.');return;}if(invoices.some(function(i){return (i.invoice||'').toLowerCase()===(d.invoice).toLowerCase();})){alert('Invoice number '+d.invoice+' already exists. Use a different invoice number.');return;}invoices.push(d);if(d.lr||d.vehicle){var ex=trips.find(function(t){return t.lr===d.lr&&t.vehicle===d.vehicle;});if(!ex)trips.push({vehicle:d.vehicle,lr:d.lr||d.invoice,date:d.lrdate||d.invdate,client:d.client,dest:d.dest,amount:d.amount,source:'Invoice: '+d.invoice});}clearInvForm();autoSave();render();alert('Invoice '+d.invoice+' created!');if(_pendingLrDraftId){var _pid=_pendingLrDraftId;_pendingLrDraftId=null;var _db=document.getElementById('lrDraftBanner');if(_db)_db.style.display='none';lrMarkDrafted(_pid,d.invoice);}}
 function editInv(idx){var inv=invoices[idx];if(!inv)return;_eIdx=idx;nav('invoice');setTimeout(function(){popDrops();var ci=clients.findIndex(function(c){return c.name===inv.client});var sel=document.getElementById('i_csel');if(ci>=0){sel.value=ci;fillCli();}else sel.value='';var map={'i_no':'invoice','i_idate':'invdate','i_po':'po','i_podate':'podate','i_lr':'lr','i_lrdate':'lrdate','i_veh':'vehicle','i_from':'ratefrom','i_to':'dest','i_depot':'depot','i_rem':'remark','i_rdt':'rdate','i_udt':'udate','i_base':'amount','i_hand':'handling','i_det':'detention','i_sgst':'sgst','i_cgst2':'cgst','i_igst':'igst','i_tds':'tds'};Object.keys(map).forEach(function(k){var el=document.getElementById(k);if(el)el.value=inv[map[k]]||'';});calcG();document.getElementById('invSub').textContent='Update Invoice';document.getElementById('invSub').onclick=updateInv;document.getElementById('invCanc').style.display='';document.getElementById('invFT').textContent='Edit Invoice';},100);}
 function updateInv(){var d=getInvData();if(!d.invoice)return;invoices[_eIdx]=d;cancelEditInv();autoSave();render();alert('Invoice updated.');}
 function cancelEditInv(){_eIdx=-1;document.getElementById('invSub').textContent='Generate Invoice';document.getElementById('invSub').onclick=createInv;document.getElementById('invCanc').style.display='none';document.getElementById('invFT').textContent='New Invoice';clearInvForm();}
@@ -1206,7 +1225,7 @@ function saveCfaLocsQuiet(){var blocks=document.querySelectorAll('.cfa-loc-block
 function addCfaLoc(){saveCfaLocsQuiet();COMPANY.cfaLocations.push({label:'',plantName:'',warehouseName:'',warehouseAddr:'',buyerGst:''});renderCfaLocInputs();}
 function removeCfaLoc(btn){var blocks=document.querySelectorAll('.cfa-loc-block');if(blocks.length<=1){alert('At least one location required.');return;}saveCfaLocsQuiet();var idx=Array.from(blocks).indexOf(btn.closest('.cfa-loc-block'));COMPANY.cfaLocations.splice(idx,1);renderCfaLocInputs();}
 function saveCfaLocs(){saveCfaLocsQuiet();autoSave();renderCfaLocDrop();var ok=document.getElementById('settOK');ok.style.display='inline';setTimeout(function(){ok.style.display='none'},2500);}
-function loadSetForm(){[['s_name','name'],['s_gstin','gstin'],['s_state','state'],['s_email','email'],['s_mob','mobile'],['s_a1','addr1'],['s_a2','addr2'],['s_bank','bank'],['s_branch','branch'],['s_acc','acc'],['s_ifsc','ifsc'],['s_vc','vendorCode'],['s_sgst','sgst'],['s_cgst','cgst'],['s_igst','igst']].forEach(function(p){var el=document.getElementById(p[0]);if(el)el.value=COMPANY[p[1]]||'';});document.getElementById('s_vehs').value=(COMPANY.vehicles||[]).join('\n');document.getElementById('s_places').value=(COMPANY.places||[]).join('\n');renderCfaLocInputs();renderCliList();renderRates();var ag=agentLoad();var u=document.getElementById('s_agUrl'),t=document.getElementById('s_agTok');if(u)u.value=ag.url||'';if(t)t.value=ag.tok||'';}
+function loadSetForm(){[['s_name','name'],['s_gstin','gstin'],['s_state','state'],['s_email','email'],['s_mob','mobile'],['s_a1','addr1'],['s_a2','addr2'],['s_bank','bank'],['s_branch','branch'],['s_acc','acc'],['s_ifsc','ifsc'],['s_vc','vendorCode'],['s_sgst','sgst'],['s_cgst','cgst'],['s_igst','igst']].forEach(function(p){var el=document.getElementById(p[0]);if(el)el.value=COMPANY[p[1]]||'';});document.getElementById('s_vehs').value=(COMPANY.vehicles||[]).join('\n');document.getElementById('s_places').value=(COMPANY.places||[]).join('\n');renderCfaLocInputs();renderCliList();renderRates();var ag=agentLoad();var u=document.getElementById('s_agUrl'),t=document.getElementById('s_agTok');if(u)u.value=ag.url||'';if(t)t.value=ag.tok||'';updateFbStatus();}
 function saveSettings(){[['s_name','name'],['s_gstin','gstin'],['s_state','state'],['s_email','email'],['s_mob','mobile'],['s_a1','addr1'],['s_a2','addr2'],['s_bank','bank'],['s_branch','branch'],['s_acc','acc'],['s_ifsc','ifsc'],['s_vc','vendorCode']].forEach(function(p){COMPANY[p[1]]=(document.getElementById(p[0]).value||'').trim();});COMPANY.sgst=parseFloat(document.getElementById('s_sgst').value)||0;COMPANY.cgst=parseFloat(document.getElementById('s_cgst').value)||0;COMPANY.igst=parseFloat(document.getElementById('s_igst').value)||0;COMPANY.vehicles=document.getElementById('s_vehs').value.split('\n').map(function(v){return v.trim()}).filter(Boolean);COMPANY.places=document.getElementById('s_places').value.split('\n').map(function(p){return p.trim()}).filter(Boolean);autoSave();popDrops();refreshInvPg();document.getElementById('sbCo').textContent=COMPANY.name||'—';var ok=document.getElementById('settOK');ok.style.display='inline';setTimeout(function(){ok.style.display='none'},2500);}
 function addCli(){var name=document.getElementById('cl_n').value.trim();if(!name){alert('Client name required.');return;}var ex=clients.find(function(c){return c.name.toLowerCase()===name.toLowerCase()});if(ex){ex.gstin=document.getElementById('cl_g').value.trim();ex.addr=document.getElementById('cl_a').value.trim();ex.state=document.getElementById('cl_s').value.trim();}else clients.push({name:name,gstin:document.getElementById('cl_g').value.trim(),addr:document.getElementById('cl_a').value.trim(),state:document.getElementById('cl_s').value.trim()});['cl_n','cl_g','cl_a','cl_s'].forEach(function(id){document.getElementById(id).value='';});renderCliList();refreshCDrop();autoSave();}
 function delCli(idx){if(confirm('Remove "'+clients[idx].name+'"?')){clients.splice(idx,1);renderCliList();refreshCDrop();autoSave();}}
@@ -1425,6 +1444,175 @@ function testAgent(){
   ok.style.color='var(--tx2)';ok.textContent='Testing…';
   agentFetch('').then(function(j){ok.style.color='var(--gn)';ok.textContent='✓ Connected · mailbox '+(j.firm||'?')+' · '+(j.pending||[]).length+' line(s) waiting';agentCheck(false);})
   .catch(function(e){ok.style.color='var(--rd)';ok.textContent='✗ '+(e.message||e);});
+}
+
+// ══════════ FIREBASE / LR INBOX ══════════
+var _fb=null,_fbDb=null,_fbAuth=null,_fbUser=null,_lrUnsub=null,_lrEntries=[],_pendingLrDraftId=null,_fbSdkLoaded=false;
+var FB_CONFIG={apiKey:'AIzaSyB-3cTCUgS9JQJJ7IGsE8PU5-JUFIvjJCQ',authDomain:'freightdesk-a8515.firebaseapp.com',projectId:'freightdesk-a8515',storageBucket:'freightdesk-a8515.firebasestorage.app',messagingSenderId:'614751530383',appId:'1:614751530383:web:4f33b883476f146c41affa'};
+
+function loadFbSdk(cb){
+  if(_fbSdkLoaded){cb();return;}
+  var base='https://www.gstatic.com/firebasejs/10.12.2/';
+  var loaded=0,total=3;
+  ['firebase-app-compat.js','firebase-auth-compat.js','firebase-firestore-compat.js'].forEach(function(f){
+    var s=document.createElement('script');s.src=base+f;
+    s.onload=function(){if(++loaded===total){_fbSdkLoaded=true;cb();}};
+    s.onerror=function(){if(++loaded===total)cb();};
+    document.head.appendChild(s);
+  });
+}
+
+function fbInit(cb){
+  if(_fb){cb(null);return;}
+  loadFbSdk(function(){
+    try{
+      _fb=typeof firebase!=='undefined'&&firebase.apps&&firebase.apps.length?firebase.app():firebase.initializeApp(FB_CONFIG);
+      _fbAuth=firebase.auth();_fbDb=firebase.firestore();
+      _fbAuth.onAuthStateChanged(function(u){_fbUser=u;renderLrInbox();updateFbStatus();if(u)lrInboxListen();else if(_lrUnsub){_lrUnsub();_lrUnsub=null;}});
+      cb(null);
+    }catch(e){cb(e.message||'Firebase init failed');}
+  });
+}
+
+function doFbSignIn(){
+  var em=document.getElementById('fb_em_s'),pw=document.getElementById('fb_pw_s');
+  var err=document.getElementById('fbConnErr');
+  if(!em||!pw)return;err.textContent='Connecting…';
+  fbInit(function(initErr){
+    if(initErr){err.textContent=initErr;return;}
+    _fbAuth.signInWithEmailAndPassword(em.value.trim(),pw.value)
+      .then(function(){err.textContent='';pw.value='';})
+      .catch(function(e){err.textContent=e.code==='auth/wrong-password'||e.code==='auth/user-not-found'?'Wrong email or password':e.message;});
+  });
+}
+
+function fbSignOut(){
+  if(_lrUnsub){_lrUnsub();_lrUnsub=null;}
+  if(_fbAuth)_fbAuth.signOut();
+  _fbUser=null;_lrEntries=[];renderLrInbox();updateFbStatus();
+}
+
+function updateFbStatus(){
+  var el=document.getElementById('fbStatus');if(!el)return;
+  var cf=document.getElementById('fbConnForm');
+  if(_fbUser){
+    el.innerHTML='<span style="color:var(--gn)">● Connected as '+eQ(_fbUser.email)+'</span> <button class="btn btn-sm btn-r" onclick="fbSignOut()" style="margin-left:8px">Disconnect</button>';
+    if(cf)cf.style.display='none';
+  }else{
+    el.textContent='Not connected';
+    if(cf)cf.style.display='';
+  }
+}
+
+function lrInboxListen(){
+  if(_lrUnsub){_lrUnsub();_lrUnsub=null;}
+  if(!_fbDb||!_fbUser)return;
+  _lrUnsub=_fbDb.collection('lrs').where('status','==','new')
+    .orderBy('createdAt','desc').limit(50)
+    .onSnapshot(function(snap){
+      _lrEntries=[];
+      snap.forEach(function(doc){_lrEntries.push(Object.assign({_id:doc.id},doc.data()));});
+      renderLrInbox();updateLrBadge();
+    },function(e){console.warn('LR inbox error',e.message);});
+}
+
+function updateLrBadge(){
+  var b=document.getElementById('lrBdg');
+  if(!b)return;
+  if(_lrEntries.length){b.style.display='';b.textContent=_lrEntries.length;}else b.style.display='none';
+}
+
+function renderLrInbox(){
+  var body=document.getElementById('lrInboxBody');if(!body)return;
+  if(!_fbUser){
+    body.innerHTML='<div class="cb" style="padding:20px"><div class="ib">Not connected to Firebase. Go to <b>Settings → Firebase / LR Inbox</b> to connect the HE account.</div></div>';
+    return;
+  }
+  if(!_lrEntries.length){
+    body.innerHTML='<div style="text-align:center;color:var(--tx3);padding:32px;font-size:13px">No new LRs waiting. The manager has not submitted any new entries.</div>';
+    return;
+  }
+  var h='';
+  _lrEntries.forEach(function(e){
+    var rate=findRate(e.client,e.from,e.to);
+    var rateStr=rate!=null?'&#8377;'+fmt(rate):'<span style="color:var(--am)">⚠ No rate set — fill manually</span>';
+    var dup=invoices.some(function(inv){return inv.lr===e.lr;});
+    var noClient=!clients.some(function(c){return c.name===e.client;});
+    h+='<div style="border-bottom:1px solid var(--bd);padding:14px 16px">'
+      +'<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">'
+      +'<span style="font-family:\'JetBrains Mono\',monospace;font-weight:700;font-size:13px">'+eQ(e.lr)+'</span>'
+      +'<span style="color:var(--tx2);font-size:12px">'+eQ(e.date)+'</span>'
+      +'<span style="font-size:12px;color:var(--tx)">'+eQ(e.client)+'</span>'
+      +'<span style="font-family:\'JetBrains Mono\',monospace;font-size:11px;color:var(--tx3);margin-left:auto">'+eQ(e.truck)+'</span>'
+      +'</div>'
+      +'<div style="font-size:12.5px;color:var(--tx2);margin-bottom:4px">'+eQ(e.from)+' → '+eQ(e.to)+(e.po?' · PO: '+eQ(e.po):'')+'</div>'
+      +'<div style="font-size:12.5px;margin-bottom:6px">Base: '+rateStr+'</div>'
+      +(dup?'<div style="color:var(--am);font-size:11px;margin-bottom:4px">⚠ An invoice with LR '+eQ(e.lr)+' already exists.</div>':'')
+      +(noClient?'<div style="color:var(--am);font-size:11px;margin-bottom:4px">⚠ Client "'+eQ(e.client)+'" not in ERP clients list — save them in Settings first.</div>':'')
+      +(e.photo?'<div style="margin:8px 0;border-radius:var(--rs);overflow:hidden;border:1px solid var(--bd)"><img src="'+e.photo+'" style="width:100%;max-height:200px;object-fit:cover;display:block" loading="lazy"></div>':'')
+      +'<div style="display:flex;gap:8px;margin-top:8px">'
+      +'<button class="btn btn-p btn-sm" onclick="lrDraft(\''+eQ(e._id)+'\')">Create Draft</button>'
+      +'<button class="btn btn-sm" onclick="lrRejectEntry(\''+eQ(e._id)+'\',\''+eQ(e.lr)+'\')">Skip</button>'
+      +'</div></div>';
+  });
+  body.innerHTML='<div>'+h+'</div>';
+}
+
+function lrDraft(id){
+  var e=_lrEntries.find(function(x){return x._id===id;});if(!e)return;
+  _pendingLrDraftId=id;
+  nav('invoice');
+  setTimeout(function(){
+    popDrops();
+    var ci=clients.findIndex(function(c){return c.name===e.client;});
+    var csel=document.getElementById('i_csel');
+    if(ci>=0){csel.value=ci;fillCli();}else document.getElementById('i_cli').value=e.client;
+    document.getElementById('i_from').value=e.from||'';
+    document.getElementById('i_to').value=e.to||'';
+    document.getElementById('i_veh').value=e.truck||'';
+    document.getElementById('i_lr').value=e.lr||'';
+    document.getElementById('i_lrdate').value=e.date||'';
+    document.getElementById('i_po').value=e.po||'';
+    document.getElementById('i_podate').value=e.date||'';
+    var rate=findRate(e.client,e.from,e.to);
+    if(rate!=null)document.getElementById('i_base').value=rate;
+    document.getElementById('i_hand').value='';
+    document.getElementById('i_det').value='';
+    calcG();
+    var banner=document.getElementById('lrDraftBanner');
+    if(banner){banner.style.display='';banner.textContent='Draft from LR '+e.lr+' ('+e.client+', '+e.from+' → '+e.to+') — add handling/detention if any, then confirm.';}
+    document.getElementById('invSub').textContent='Confirm Invoice';
+  },150);
+}
+
+function lrMarkDrafted(id,invNo){
+  if(!_fbDb)return;
+  _fbDb.collection('lrs').doc(id).update({status:'drafted',invoice:invNo,draftedAt:firebase.firestore.FieldValue.serverTimestamp()})
+    .then(function(){_lrEntries=_lrEntries.filter(function(e){return e._id!==id;});renderLrInbox();updateLrBadge();})
+    .catch(function(e){alert('Invoice created but could not update LR status in Firebase: '+e.message);});
+}
+
+function lrRejectEntry(id,lr){
+  var note=prompt('Reason for skipping LR '+lr+' (required):');
+  if(!note||!note.trim())return;
+  if(!_fbDb){alert('Not connected to Firebase.');return;}
+  _fbDb.collection('lrs').doc(id).update({status:'rejected',rejectedNote:note.trim(),rejectedAt:firebase.firestore.FieldValue.serverTimestamp()})
+    .catch(function(e){alert('Could not update LR: '+e.message);});
+}
+
+function syncListsToFb(){
+  if(!_fbUser){alert('Connect to Firebase first (Settings → Firebase / LR Inbox).');return;}
+  fbInit(function(err){
+    if(err){alert('Firebase error: '+err);return;}
+    var lists={
+      trucks:(COMPANY.vehicles||[]).filter(Boolean),
+      clients:clients.map(function(c){return c.name;}),
+      places:(COMPANY.places||[]).filter(Boolean)
+    };
+    _fbDb.collection('settings').doc('lists').set(lists)
+      .then(function(){alert('Lists synced to manager app.\n\nTrucks: '+lists.trucks.length+'\nClients: '+lists.clients.length+'\nPlaces: '+lists.places.length);})
+      .catch(function(e){alert('Sync failed: '+e.message);});
+  });
 }
 
 // ══════════ BOOT ══════════
