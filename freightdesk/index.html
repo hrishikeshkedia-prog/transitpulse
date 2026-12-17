@@ -88,7 +88,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--tx);min-hei
 .ham span{display:block;width:20px;height:2px;background:#fff;border-radius:2px;transition:all .2s}
 .ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:450;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
 .ov.open{display:block}
-.main{margin-left:240px;padding:28px 24px 80px;min-height:100vh}
+.main{margin-left:240px;padding:28px 24px 80px;min-height:100vh;overflow-x:hidden}
 .pg{display:none}.pg.active{display:block}
 /* ─── PAGE HEADER ─── */
 .ph{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.5rem;gap:12px;flex-wrap:wrap}
@@ -234,7 +234,7 @@ tr:hover td{background:#fafafa}
   .topbar{display:flex}
   .sidebar{transform:translateX(-100%);width:260px}
   .sidebar.open{transform:translateX(0)}
-  .main{margin-left:0;padding:66px 14px 72px}
+  .main{margin-left:0;padding:66px 14px 72px;overflow-x:hidden}
   .bot-nav{display:flex}
   .sg{grid-template-columns:1fr 1fr}
   .fgr{flex-direction:column}
@@ -704,7 +704,7 @@ tr:hover td{background:#fafafa}
 </div><!-- /main -->
 
 <!-- LR INBOX -->
-<div id="lrinbox" class="pg">
+<div id="lrinbox" class="pg" style="overflow-x:hidden">
   <div class="ph"><div><div class="ph-title">LR Inbox</div><div class="ph-sub">LR entries from the manager — draft an invoice from each</div></div><button class="btn btn-sm" id="fbSyncBtn" onclick="syncListsToFb()" title="Push trucks/clients/places to manager app" style="margin-left:auto">↑ Sync Lists</button></div>
   <div id="lrInboxBody" style="overflow-x:hidden"><div style="text-align:center;color:var(--tx3);padding:32px;font-size:13px">Not connected to Firebase.</div></div>
 </div>
@@ -1550,10 +1550,10 @@ function renderLrInbox(){
     var noClient=!clients.some(function(c){return c.name===e.client;});
     // Photo uses escaped data-uri attribute; onclick opens overlay
     var photoHtml=e.photo
-      ?'<div style="margin:8px 0;border-radius:var(--rs);overflow:hidden;border:1px solid var(--bd);cursor:zoom-in" onclick="lrPhotoOverlay(this.querySelector(\'img\').src)">'
-        +'<img src="'+e.photo+'" style="width:100%;max-width:100%;display:block" loading="lazy"></div>'
+      ?'<div style="margin:8px 0;border-radius:var(--rs);overflow:hidden;border:1px solid var(--bd);cursor:zoom-in;width:100%;box-sizing:border-box;max-width:100%" onclick="lrPhotoOverlay(this.querySelector(\'img\').src)">'
+        +'<img src="'+e.photo+'" style="width:100%;max-width:100%;height:auto;display:block" loading="lazy"></div>'
       :'';
-    h+='<div style="border-bottom:1px solid var(--bd);padding:14px 16px;overflow:hidden;min-width:0">'
+    h+='<div style="border-bottom:1px solid var(--bd);padding:14px 16px;overflow:hidden;min-width:0;width:100%;box-sizing:border-box;max-width:100%">'
       // Header row: all children min-width:0 so they can shrink; truck gets flex-shrink:0 so it doesn't disappear
       +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;min-width:0">'
       +'<span style="font-family:\'JetBrains Mono\',monospace;font-weight:700;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">'+eQ(e.lr)+'</span>'
@@ -1571,7 +1571,7 @@ function renderLrInbox(){
       +'<button class="btn btn-sm" onclick="lrRejectEntry(\''+eQ(e._id)+'\',\''+eQ(e.lr)+'\')">Skip</button>'
       +'</div></div>';
   });
-  body.innerHTML='<div style="overflow:hidden">'+h+'</div>';
+  body.innerHTML='<div style="overflow:hidden;width:100%;max-width:100%;box-sizing:border-box">'+h+'</div>';
 }
 
 function lrPhotoOverlay(src){
