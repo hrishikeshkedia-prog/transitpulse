@@ -621,7 +621,7 @@ tr:hover td{background:#fafafa}
 
 <!-- SETTINGS -->
 <div id="settings" class="pg">
-  <div class="ph"><div><div class="ph-title">Settings</div><div class="ph-sub">Company, clients, vehicles, CFA locations</div></div></div>
+  <div class="ph"><div><div class="ph-title">Settings</div><div class="ph-sub">Company, clients, vehicles, route rates, CFA locations</div></div></div>
   <div class="card"><div class="ch"><span class="ct">Company Details</span></div><div class="cb">
     <div class="fgr"><div class="fg"><label>Company Name</label><input type="text" id="s_name" class="w240"></div><div class="fg"><label>GSTIN</label><input type="text" id="s_gstin" class="w180"></div><div class="fg"><label>State</label><input type="text" id="s_state" class="w180"></div><div class="fg"><label>Email</label><input type="text" id="s_email" class="w200"></div><div class="fg"><label>Mobile</label><input type="text" id="s_mob" class="w140"></div></div>
     <div class="fgr"><div class="fg"><label>Address Line 1</label><input type="text" id="s_a1" class="w300"></div><div class="fg"><label>Address Line 2</label><input type="text" id="s_a2" class="w300"></div></div>
@@ -639,6 +639,11 @@ tr:hover td{background:#fafafa}
     <div class="ib">Reads CEAT payment advice emails for <b>this account's</b> mailbox and lists them under Payments for you to confirm. Each login (SSL / HE) uses its own link and token.</div>
     <div class="fgr"><div class="fg" style="flex:1;min-width:260px"><label>Agent Web Link</label><input type="text" id="s_agUrl" style="width:100%" placeholder="https://script.google.com/macros/s/…/exec"></div><div class="fg"><label>Token</label><input type="text" id="s_agTok" class="w300" placeholder="xxxxxxxx-xxxx-…" autocomplete="off"></div></div>
     <div class="br"><button class="btn btn-p" onclick="saveAgent()">Save</button><button class="btn" onclick="testAgent()">Test Connection</button><span id="agOK" style="font-size:12px;align-self:center"></span></div>
+  </div></div>
+  <div class="card"><div class="ch"><span class="ct">Route Rates (fixed base freight)</span></div><div class="cb">
+    <div class="ib">One row per route and client. Only the base freight is stored here. Handling, detention and other extra charges are entered when each invoice is confirmed.</div>
+    <div class="fgr"><div class="fg"><label>Billed to</label><select id="rt_cli" class="w240"></select></div><div class="fg"><label>From</label><select id="rt_from" class="w160"></select></div><div class="fg"><label>To</label><select id="rt_to" class="w160"></select></div><div class="fg"><label>Base freight (&#8377;)</label><input type="number" id="rt_base" class="w120" min="0" step="1"></div><div class="fg"><label>&nbsp;</label><button class="btn btn-p" onclick="addRate()">Add / Update</button></div></div>
+    <div id="rateList"></div>
   </div></div>
   <div class="card"><div class="ch"><span class="ct">Data &amp; Backup</span></div><div class="cb">
     <div class="ib">Data is stored on this device only. Export regularly to keep a backup. Import to restore on a new device.</div>
@@ -1201,11 +1206,41 @@ function saveCfaLocsQuiet(){var blocks=document.querySelectorAll('.cfa-loc-block
 function addCfaLoc(){saveCfaLocsQuiet();COMPANY.cfaLocations.push({label:'',plantName:'',warehouseName:'',warehouseAddr:'',buyerGst:''});renderCfaLocInputs();}
 function removeCfaLoc(btn){var blocks=document.querySelectorAll('.cfa-loc-block');if(blocks.length<=1){alert('At least one location required.');return;}saveCfaLocsQuiet();var idx=Array.from(blocks).indexOf(btn.closest('.cfa-loc-block'));COMPANY.cfaLocations.splice(idx,1);renderCfaLocInputs();}
 function saveCfaLocs(){saveCfaLocsQuiet();autoSave();renderCfaLocDrop();var ok=document.getElementById('settOK');ok.style.display='inline';setTimeout(function(){ok.style.display='none'},2500);}
-function loadSetForm(){[['s_name','name'],['s_gstin','gstin'],['s_state','state'],['s_email','email'],['s_mob','mobile'],['s_a1','addr1'],['s_a2','addr2'],['s_bank','bank'],['s_branch','branch'],['s_acc','acc'],['s_ifsc','ifsc'],['s_vc','vendorCode'],['s_sgst','sgst'],['s_cgst','cgst'],['s_igst','igst']].forEach(function(p){var el=document.getElementById(p[0]);if(el)el.value=COMPANY[p[1]]||'';});document.getElementById('s_vehs').value=(COMPANY.vehicles||[]).join('\n');document.getElementById('s_places').value=(COMPANY.places||[]).join('\n');renderCfaLocInputs();renderCliList();var ag=agentLoad();var u=document.getElementById('s_agUrl'),t=document.getElementById('s_agTok');if(u)u.value=ag.url||'';if(t)t.value=ag.tok||'';}
+function loadSetForm(){[['s_name','name'],['s_gstin','gstin'],['s_state','state'],['s_email','email'],['s_mob','mobile'],['s_a1','addr1'],['s_a2','addr2'],['s_bank','bank'],['s_branch','branch'],['s_acc','acc'],['s_ifsc','ifsc'],['s_vc','vendorCode'],['s_sgst','sgst'],['s_cgst','cgst'],['s_igst','igst']].forEach(function(p){var el=document.getElementById(p[0]);if(el)el.value=COMPANY[p[1]]||'';});document.getElementById('s_vehs').value=(COMPANY.vehicles||[]).join('\n');document.getElementById('s_places').value=(COMPANY.places||[]).join('\n');renderCfaLocInputs();renderCliList();renderRates();var ag=agentLoad();var u=document.getElementById('s_agUrl'),t=document.getElementById('s_agTok');if(u)u.value=ag.url||'';if(t)t.value=ag.tok||'';}
 function saveSettings(){[['s_name','name'],['s_gstin','gstin'],['s_state','state'],['s_email','email'],['s_mob','mobile'],['s_a1','addr1'],['s_a2','addr2'],['s_bank','bank'],['s_branch','branch'],['s_acc','acc'],['s_ifsc','ifsc'],['s_vc','vendorCode']].forEach(function(p){COMPANY[p[1]]=(document.getElementById(p[0]).value||'').trim();});COMPANY.sgst=parseFloat(document.getElementById('s_sgst').value)||0;COMPANY.cgst=parseFloat(document.getElementById('s_cgst').value)||0;COMPANY.igst=parseFloat(document.getElementById('s_igst').value)||0;COMPANY.vehicles=document.getElementById('s_vehs').value.split('\n').map(function(v){return v.trim()}).filter(Boolean);COMPANY.places=document.getElementById('s_places').value.split('\n').map(function(p){return p.trim()}).filter(Boolean);autoSave();popDrops();refreshInvPg();document.getElementById('sbCo').textContent=COMPANY.name||'—';var ok=document.getElementById('settOK');ok.style.display='inline';setTimeout(function(){ok.style.display='none'},2500);}
 function addCli(){var name=document.getElementById('cl_n').value.trim();if(!name){alert('Client name required.');return;}var ex=clients.find(function(c){return c.name.toLowerCase()===name.toLowerCase()});if(ex){ex.gstin=document.getElementById('cl_g').value.trim();ex.addr=document.getElementById('cl_a').value.trim();ex.state=document.getElementById('cl_s').value.trim();}else clients.push({name:name,gstin:document.getElementById('cl_g').value.trim(),addr:document.getElementById('cl_a').value.trim(),state:document.getElementById('cl_s').value.trim()});['cl_n','cl_g','cl_a','cl_s'].forEach(function(id){document.getElementById(id).value='';});renderCliList();refreshCDrop();autoSave();}
 function delCli(idx){if(confirm('Remove "'+clients[idx].name+'"?')){clients.splice(idx,1);renderCliList();refreshCDrop();autoSave();}}
 function renderCliList(){var el=document.getElementById('cliList');if(!el)return;if(!clients.length){el.innerHTML='<div style="font-size:12px;color:var(--tx3);padding:4px 0">No clients added yet.</div>';return;}el.innerHTML='<table style="font-size:12px;width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:8px 10px;background:var(--sf2);border-bottom:1px solid var(--bd)">Name</th><th style="text-align:left;padding:8px 10px;background:var(--sf2);border-bottom:1px solid var(--bd)">GSTIN</th><th style="padding:8px 10px;background:var(--sf2);border-bottom:1px solid var(--bd)"></th></tr></thead><tbody>'+clients.map(function(c,i){return '<tr><td style="padding:8px 10px;border-bottom:1px solid var(--bd)">'+c.name+'</td><td style="padding:8px 10px;border-bottom:1px solid var(--bd);font-family:\'JetBrains Mono\',monospace;color:var(--tx2)">'+c.gstin+'</td><td style="padding:8px 10px;border-bottom:1px solid var(--bd)"><button class="btn btn-sm btn-r" onclick="delCli('+i+')">Remove</button></td></tr>'}).join('')+'</tbody></table>';}
+
+// ROUTE RATES (stored in COMPANY.rates so they travel with the backup export)
+function rEsc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function rFillSel(id,arr,ph){var sel=document.getElementById(id);if(!sel)return;var cur=sel.value;sel.innerHTML='';var o0=document.createElement('option');o0.value='';o0.textContent=ph;sel.appendChild(o0);arr.forEach(function(v){var o=document.createElement('option');o.value=v;o.textContent=v;sel.appendChild(o);});if(cur&&arr.indexOf(cur)>=0)sel.value=cur;}
+function renderRates(){
+  if(!COMPANY.rates)COMPANY.rates=[];
+  rFillSel('rt_cli',clients.map(function(c){return c.name;}),'Select client');
+  rFillSel('rt_from',COMPANY.places||[],'Select place');
+  rFillSel('rt_to',COMPANY.places||[],'Select place');
+  var el=document.getElementById('rateList');if(!el)return;
+  if(!COMPANY.rates.length){el.innerHTML='<div style="font-size:12px;color:var(--tx3);padding:4px 0">No route rates added yet.</div>';return;}
+  var th='padding:8px 10px;background:var(--sf2);border-bottom:1px solid var(--bd);text-align:left',td='padding:8px 10px;border-bottom:1px solid var(--bd)';
+  var rows=COMPANY.rates.map(function(r,i){return {r:r,i:i};}).sort(function(a,b){return (a.r.client+a.r.from+a.r.to).localeCompare(b.r.client+b.r.from+b.r.to);});
+  el.innerHTML='<table style="font-size:12px;width:100%;border-collapse:collapse"><thead><tr><th style="'+th+'">Billed to</th><th style="'+th+'">From</th><th style="'+th+'">To</th><th style="'+th+';text-align:right">Base freight</th><th style="'+th+'"></th></tr></thead><tbody>'+rows.map(function(x){return '<tr><td style="'+td+'">'+rEsc(x.r.client)+'</td><td style="'+td+'">'+rEsc(x.r.from)+'</td><td style="'+td+'">'+rEsc(x.r.to)+'</td><td style="'+td+';text-align:right;font-family:\'JetBrains Mono\',monospace">&#8377;'+Number(x.r.base).toLocaleString('en-IN')+'</td><td style="'+td+';white-space:nowrap"><button class="btn btn-sm" onclick="editRate('+x.i+')">Edit</button> <button class="btn btn-sm btn-r" onclick="delRate('+x.i+')">Remove</button></td></tr>';}).join('')+'</tbody></table>';
+}
+function addRate(){
+  var cli=document.getElementById('rt_cli').value,fr=document.getElementById('rt_from').value,to=document.getElementById('rt_to').value,base=parseFloat(document.getElementById('rt_base').value);
+  if(!cli||!fr||!to){alert('Select the client, From and To.');return;}
+  if(fr===to){alert('From and To cannot be the same place.');return;}
+  if(!(base>0)){alert('Enter a base freight greater than 0.');return;}
+  if(!COMPANY.rates)COMPANY.rates=[];
+  var ex=COMPANY.rates.find(function(r){return r.client===cli&&r.from===fr&&r.to===to;});
+  if(ex){if(ex.base!==base&&!confirm('Change the rate for '+fr+' → '+to+' ('+cli+') from \u20B9'+ex.base+' to \u20B9'+base+'?\n\nOnly new invoices use the new rate. Old invoices stay as they are.'))return;ex.base=base;}
+  else COMPANY.rates.push({client:cli,from:fr,to:to,base:base});
+  document.getElementById('rt_base').value='';
+  autoSave();renderRates();
+}
+function editRate(i){var r=(COMPANY.rates||[])[i];if(!r)return;document.getElementById('rt_cli').value=r.client;document.getElementById('rt_from').value=r.from;document.getElementById('rt_to').value=r.to;document.getElementById('rt_base').value=r.base;document.getElementById('rt_base').focus();}
+function delRate(i){var r=(COMPANY.rates||[])[i];if(!r)return;if(confirm('Remove the rate for '+r.from+' \u2192 '+r.to+' ('+r.client+')?\n\nExisting invoices are not affected.')){COMPANY.rates.splice(i,1);autoSave();renderRates();}}
+function findRate(client,from,to){var r=(COMPANY.rates||[]).find(function(x){return x.client===client&&x.from===from&&x.to===to;});return r?r.base:null;}
 
 // FLEET ORDERS
 var _foStatusCycle=['dispatched','in-transit','delivered','billed','standby'];
