@@ -1,4 +1,4 @@
-const CACHE = 'fdp-v48';
+const CACHE = 'fdp-v49';
 const SHELL = ['./index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
