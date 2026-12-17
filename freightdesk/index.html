@@ -782,6 +782,8 @@ function loginUser(u,obj){
   loadAll();render();nav('dashboard');
   setTimeout(function(){agentCheck(false);},800);
   document.getElementById('sbCo').textContent=COMPANY.name||'—';
+  // Restore Firebase session silently — onAuthStateChanged fires if already signed in
+  setTimeout(function(){fbInit(function(){});},400);
 }
 function doSignIn(){
   var user=(document.getElementById('li_user').value||'').trim().toLowerCase();
@@ -1508,12 +1510,20 @@ function lrInboxListen(){
   if(_lrUnsub){_lrUnsub();_lrUnsub=null;}
   if(!_fbDb||!_fbUser)return;
   _lrUnsub=_fbDb.collection('lrs').where('status','==','new')
-    .orderBy('createdAt','desc').limit(50)
     .onSnapshot(function(snap){
       _lrEntries=[];
       snap.forEach(function(doc){_lrEntries.push(Object.assign({_id:doc.id},doc.data()));});
+      // Sort by createdAt descending in JS (avoids composite index requirement)
+      _lrEntries.sort(function(a,b){
+        var ta=a.createdAt&&a.createdAt.toMillis?a.createdAt.toMillis():0;
+        var tb=b.createdAt&&b.createdAt.toMillis?b.createdAt.toMillis():0;
+        return tb-ta;
+      });
       renderLrInbox();updateLrBadge();
-    },function(e){console.warn('LR inbox error',e.message);});
+    },function(e){
+      var body=document.getElementById('lrInboxBody');
+      if(body)body.innerHTML='<div class="wb" style="margin:16px">Could not load LR Inbox: '+eQ(e.message)+'</div>';
+    });
 }
 
 function updateLrBadge(){
@@ -1536,7 +1546,7 @@ function renderLrInbox(){
   _lrEntries.forEach(function(e){
     var rate=findRate(e.client,e.from,e.to);
     var rateStr=rate!=null?'&#8377;'+fmt(rate):'<span style="color:var(--am)">⚠ No rate set — fill manually</span>';
-    var dup=invoices.some(function(inv){return inv.lr===e.lr;});
+    var dup=invoices.some(function(inv){return inv.lr===e.lr&&inv.lrdate===e.date;});
     var noClient=!clients.some(function(c){return c.name===e.client;});
     h+='<div style="border-bottom:1px solid var(--bd);padding:14px 16px">'
       +'<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">'
@@ -1567,9 +1577,15 @@ function lrDraft(id){
     var ci=clients.findIndex(function(c){return c.name===e.client;});
     var csel=document.getElementById('i_csel');
     if(ci>=0){csel.value=ci;fillCli();}else document.getElementById('i_cli').value=e.client;
-    document.getElementById('i_from').value=e.from||'';
-    document.getElementById('i_to').value=e.to||'';
-    document.getElementById('i_veh').value=e.truck||'';
+    // Helper: set a select value and return true if the option exists
+    function setSelVal(id,val){
+      var el=document.getElementById(id);if(!el)return false;
+      el.value=val;return el.value===val;
+    }
+    var missingFields=[];
+    if(!setSelVal('i_from',e.from||''))missingFields.push('From: "'+e.from+'"');
+    if(!setSelVal('i_to',e.to||''))missingFields.push('To: "'+e.to+'"');
+    if(!setSelVal('i_veh',e.truck||''))missingFields.push('Truck: "'+e.truck+'"');
     document.getElementById('i_lr').value=e.lr||'';
     document.getElementById('i_lrdate').value=e.date||'';
     document.getElementById('i_po').value=e.po||'';
@@ -1579,8 +1595,10 @@ function lrDraft(id){
     document.getElementById('i_hand').value='';
     document.getElementById('i_det').value='';
     calcG();
+    var bannerParts=['Draft from LR '+e.lr+' ('+e.client+', '+e.from+' → '+e.to+') — add handling/detention if any, then confirm.'];
+    if(missingFields.length)bannerParts.push('⚠ Not in dropdowns — fill manually: '+missingFields.join(', ')+'.');
     var banner=document.getElementById('lrDraftBanner');
-    if(banner){banner.style.display='';banner.textContent='Draft from LR '+e.lr+' ('+e.client+', '+e.from+' → '+e.to+') — add handling/detention if any, then confirm.';}
+    if(banner){banner.style.display='';banner.textContent=bannerParts.join(' ');}
     document.getElementById('invSub').textContent='Confirm Invoice';
   },150);
 }

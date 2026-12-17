@@ -161,7 +161,7 @@ textarea{resize:none;height:60px}
     <!-- HISTORY TAB -->
     <div class="pg" id="pg_history">
       <div class="card" style="overflow:hidden">
-        <div class="ch" style="padding-bottom:12px">Recent Entries <span style="color:var(--tx3);font-size:11px;font-weight:400">(last 20)</span></div>
+        <div class="ch" style="padding-bottom:12px">Recent Entries <span style="color:var(--tx3);font-size:11px;font-weight:400">(last 25)</span></div>
         <div id="histList"><div style="text-align:center;color:var(--tx3);padding:24px;font-size:13px">Loading…</div></div>
       </div>
     </div>
@@ -310,20 +310,28 @@ function submitLR(){
 
   var photoFile=document.getElementById('f_photo').files[0];
 
+  // Deterministic doc ID: <LR-normalised>_<date>
+  var docId=lr.toUpperCase().replace(/\s+/g,'').replace(/\//g,'-')+'_'+date;
+
   function doSave(photoData){
-    var doc={
+    var newDoc={
       lr:lr, date:date, truck:truck, client:client,
       from:from, to:to, po:po||'',
       status:'new',
       createdAt:firebase.firestore.FieldValue.serverTimestamp(),
       createdBy:auth.currentUser?auth.currentUser.email:''
     };
-    if(photoData)doc.photo=photoData;
-    db.collection('lrs').add(doc).then(function(){
+    if(photoData)newDoc.photo=photoData;
+    var ref=db.collection('lrs').doc(docId);
+    db.runTransaction(function(tx){
+      return tx.get(ref).then(function(snap){
+        if(snap.exists)throw new Error('LR '+lr+' dated '+date+' is already entered.');
+        tx.set(ref,newDoc);
+      });
+    }).then(function(){
       okEl.textContent='LR '+lr+' submitted successfully!';
       okEl.style.display='';
       btn.disabled=false;btn.textContent='Submit LR';
-      // Clear form
       ['f_lr','f_po'].forEach(function(id){document.getElementById(id).value='';});
       document.getElementById('f_photo').value='';
       document.getElementById('photoPreview').style.display='none';
@@ -331,7 +339,7 @@ function submitLR(){
       loadHistory();
       setTimeout(function(){okEl.style.display='none';},4000);
     }).catch(function(e){
-      errEl.textContent='Submit failed: '+e.message;errEl.style.display='';
+      errEl.textContent=e.message;errEl.style.display='';
       btn.disabled=false;btn.textContent='Submit LR';
     });
   }
@@ -367,8 +375,7 @@ function loadHistory(){
   var list=document.getElementById('histList');
   list.innerHTML='<div style="text-align:center;color:var(--tx3);padding:24px;font-size:13px">Loading…</div>';
   _histUnsub=db.collection('lrs')
-    .where('createdBy','==',user.email)
-    .orderBy('createdAt','desc').limit(20)
+    .orderBy('createdAt','desc').limit(25)
     .onSnapshot(function(snap){
       if(snap.empty){list.innerHTML='<div style="text-align:center;color:var(--tx3);padding:24px;font-size:13px">No entries yet.</div>';return;}
       var h='';
