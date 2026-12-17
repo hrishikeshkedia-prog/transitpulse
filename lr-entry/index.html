@@ -156,7 +156,12 @@ textarea{resize:none;height:60px}
           </div>
           <div class="fg"><label>Photo of LR <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--tx3)">(optional)</span></label>
             <input type="file" id="f_photo" accept="image/*" capture="environment" onchange="previewPhoto()">
-            <div id="photoPreview" class="photo-prev" style="display:none"><img id="photoImg" src=""></div>
+            <div id="photoPreview" class="photo-prev" style="display:none">
+              <img id="photoImg" src="">
+              <div style="padding:7px 10px;background:var(--sf2);border-top:1px solid var(--bd);display:flex;justify-content:flex-end">
+                <a id="photoDownload" href="#" download="LR-photo.jpg" style="font-size:12px;color:var(--ac);text-decoration:none;font-weight:500">⬇ Download photo</a>
+              </div>
+            </div>
           </div>
           <div id="submitErr" class="err" style="display:none"></div>
           <div id="submitOK" class="ok" style="display:none"></div>
@@ -288,6 +293,9 @@ function previewPhoto(){
   r.onload=function(e){
     document.getElementById('photoImg').src=e.target.result;
     document.getElementById('photoPreview').style.display='';
+    var dl=document.getElementById('photoDownload');
+    dl.href=e.target.result;
+    dl.download=(document.getElementById('f_lr').value.trim()||'LR')+'-photo.jpg';
   };
   r.readAsDataURL(file);
 }
@@ -410,8 +418,12 @@ function editLR(docId){
     document.getElementById('f_from').value=d.from||'';
     document.getElementById('f_to').value=d.to||'';
     document.getElementById('f_photo').value='';
-    if(d.photo){document.getElementById('photoImg').src=d.photo;document.getElementById('photoPreview').style.display='';}
-    else{document.getElementById('photoPreview').style.display='none';}
+    if(d.photo){
+      document.getElementById('photoImg').src=d.photo;
+      document.getElementById('photoPreview').style.display='';
+      var dl=document.getElementById('photoDownload');
+      dl.href=d.photo;dl.download=(d.lr||'LR')+'-photo.jpg';
+    } else{document.getElementById('photoPreview').style.display='none';}
     document.getElementById('submitBtn').textContent='Update LR';
     document.getElementById('editBanner').style.display='flex';
     showTab('new');
