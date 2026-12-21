@@ -117,7 +117,7 @@ textarea{resize:none;height:60px}
 <div id="appWrap" style="display:none">
   <div class="topbar">
     <div>
-      <span class="tb-title">LR Entry</span>
+      <span class="tb-title">Manager App</span>
       <span class="tb-sub">Manager</span>
     </div>
     <span class="tb-user" id="topUser"></span>
@@ -127,6 +127,7 @@ textarea{resize:none;height:60px}
   <div class="tabs">
     <div class="tab active" onclick="showTab('new')" id="tab_new">New LR</div>
     <div class="tab" onclick="showTab('history')" id="tab_history">History</div>
+    <div class="tab" onclick="showTab('cash')" id="tab_cash">Cash Jobs</div>
   </div>
 
   <div class="main">
@@ -178,6 +179,42 @@ textarea{resize:none;height:60px}
         <div id="histList"><div style="text-align:center;color:var(--tx3);padding:24px;font-size:13px">Loading…</div></div>
       </div>
     </div>
+
+    <!-- CASH JOBS TAB -->
+    <div class="pg" id="pg_cash">
+      <div id="cashSummary"></div>
+      <div class="card" id="cashFormCard">
+        <div class="ch">New cash job <span style="text-transform:none;font-weight:400;color:var(--tx3);letter-spacing:0">(non-CEAT, cash to owner)</span></div>
+        <div class="cb">
+          <div class="fg"><label>Date</label><input type="date" id="c_date"></div>
+          <div class="fg"><label>Deal amount (&#8377;)</label><input type="number" id="c_deal" inputmode="decimal" min="1" step="any" placeholder="Total agreed"></div>
+          <div class="row">
+            <div class="fg"><label>Advance (&#8377;)</label><input type="number" id="c_adv" inputmode="decimal" min="0" step="any" placeholder="0"></div>
+            <div class="fg"><label>After job done (&#8377;)</label><input type="number" id="c_aft" inputmode="decimal" min="0" step="any" placeholder="0"></div>
+          </div>
+          <div class="fg"><label>Client name</label><input type="text" id="c_client" list="c_clientlist" autocomplete="off" placeholder="Type name, or pick an existing one"><datalist id="c_clientlist"></datalist></div>
+          <div class="fg"><label>Truck No.</label><select id="c_truck"><option value="">— Select —</option></select></div>
+          <div class="row">
+            <div class="fg"><label>From</label><select id="c_from"><option value="">— Select —</option></select></div>
+            <div class="fg"><label>To</label><select id="c_to"><option value="">— Select —</option></select></div>
+          </div>
+          <div class="fg"><label>LR No. <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--tx3)">(optional)</span></label><input type="text" id="c_lr" autocomplete="off" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()"></div>
+          <div class="fg"><label>Note <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--tx3)">(optional)</span></label><input type="text" id="c_note" autocomplete="off" placeholder="Material, contact person, etc."></div>
+          <div id="cashErr" class="err" style="display:none"></div>
+          <div id="cashOK" class="ok" style="display:none"></div>
+          <button class="btn btn-g btn-block" style="margin-top:8px" id="cashBtn" onclick="submitCash()">Add cash job</button>
+        </div>
+      </div>
+      <div class="card" style="overflow:hidden">
+        <div class="ch" style="padding-bottom:10px">Cash jobs</div>
+        <div style="display:flex;gap:6px;padding:0 16px 12px" id="cashFilters">
+          <button class="btn btn-sm" id="cf_pending" onclick="setCashFilter('pending')">To receive</button>
+          <button class="btn btn-sm" id="cf_received" onclick="setCashFilter('received')">Received</button>
+          <button class="btn btn-sm" id="cf_all" onclick="setCashFilter('all')">All</button>
+        </div>
+        <div id="cashList"><div style="text-align:center;color:var(--tx3);padding:24px;font-size:13px">Loading…</div></div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -199,7 +236,15 @@ var app = firebase.initializeApp(FB_CFG);
 var auth = firebase.auth();
 var db = firebase.firestore();
 
-var ALLOWED = ['shreesatilogistics5@gmail.com','hrishikeshenterprises0@gmail.com'];
+var MANAGER = 'shreesatilogistics5@gmail.com';
+var OWNER = 'hrishikeshenterprises0@gmail.com';
+var FATHER = '';   // father's login email goes here (cash tab only); leave empty until his login exists
+var OWNERS = [OWNER, FATHER].filter(Boolean);
+var ALLOWED = [MANAGER].concat(OWNERS);
+function myEmail(){return auth.currentUser?auth.currentUser.email:'';}
+function isMgr(){return myEmail()===MANAGER;}
+function isOwnerRole(){return OWNERS.indexOf(myEmail())>=0;}
+function isFatherOnly(){return !!FATHER && myEmail()===FATHER;}
 
 // Offline detection
 window.addEventListener('online', function(){document.getElementById('offlineBanner').classList.remove('show');});
@@ -217,10 +262,17 @@ auth.onAuthStateChanged(function(user){
     document.getElementById('loginWrap').style.display='none';
     document.getElementById('appWrap').style.display='';
     document.getElementById('topUser').textContent=user.email;
-    loadLists();
-    loadHistory();
+    var fatherOnly=isFatherOnly();
+    document.getElementById('tab_new').style.display=fatherOnly?'none':'';
+    document.getElementById('tab_history').style.display=fatherOnly?'none':'';
+    document.getElementById('cashFormCard').style.display=isMgr()?'':'none';
+    if(!fatherOnly){loadLists();loadHistory();}
+    else {document.getElementById('syncStatus').style.display='none';}
     // Set default date to today
     if(!document.getElementById('f_date').value)document.getElementById('f_date').value=todayISO();
+    if(!document.getElementById('c_date').value)document.getElementById('c_date').value=todayISO();
+    loadCash();
+    showTab(fatherOnly?'cash':'new');
   } else {
     document.getElementById('loginWrap').style.display='';
     document.getElementById('appWrap').style.display='none';
@@ -240,14 +292,15 @@ function doLogin(){
   });
 }
 
-function doLogout(){auth.signOut();}
+function doLogout(){if(_cashUnsub){_cashUnsub();_cashUnsub=null;}auth.signOut();}
 
 function showTab(id){
-  ['new','history'].forEach(function(t){
+  ['new','history','cash'].forEach(function(t){
     document.getElementById('pg_'+t).classList.toggle('active',t===id);
     document.getElementById('tab_'+t).classList.toggle('active',t===id);
   });
   if(id==='history')loadHistory();
+  if(id==='cash'&&!_cashUnsub)loadCash();
 }
 
 // Load lists (trucks, clients, places) from ERP-synced Firestore doc
@@ -271,6 +324,9 @@ function fillDrops(){
   fillSel('f_client', _lists.clients||[], 'Select client');
   fillSel('f_from', _lists.places||[], 'Select place');
   fillSel('f_to', _lists.places||[], 'Select place');
+  fillSel('c_truck', _lists.trucks||[], 'Select truck');
+  fillSel('c_from', _lists.places||[], 'Select place');
+  fillSel('c_to', _lists.places||[], 'Select place');
 }
 
 function fillSel(id, arr, ph){
@@ -478,6 +534,208 @@ function loadHistory(){
     }, function(e){
       list.innerHTML='<div class="err">Could not load history: '+e.message+'</div>';
     });
+}
+
+
+// ---------- CASH JOBS (non-CEAT jobs, cash paid to the owner) ----------
+// Each job has: deal (total agreed), advance (paid at start), after (to be paid when job is done).
+// Owner/father record what actually arrived: advRecv (advance) and finRecv (final payment).
+var NOTIFY_URL='';   // Google Apps Script web-app URL that emails the owner (see apps-script-notify.gs). Empty = no email.
+var _cash=[], _cashFilter='pending', _cashUnsub=null, _cashOpen=null, _cashWarnKey='';
+function inr(n){return '\u20B9'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});}
+function cleanName(v){return String(v||'').replace(/\s+/g,' ').trim();}
+function monthOf(iso){return String(iso||'').slice(0,7);}
+function num(v){return +v||0;}
+function gotAmt(c){return num(c.advRecv)+num(c.finRecv);}
+function outstanding(c){return Math.max(0,num(c.deal)-gotAmt(c));}
+
+function loadCash(){
+  if(_cashUnsub){_cashUnsub();_cashUnsub=null;}
+  if(!auth.currentUser)return;
+  _cashUnsub=db.collection('cash').orderBy('createdAt','desc').limit(300).onSnapshot(function(snap){
+    _cash=[];
+    snap.forEach(function(d){_cash.push(Object.assign({_id:d.id},d.data()));});
+    fillClientList();renderCash();
+  },function(e){
+    document.getElementById('cashList').innerHTML='<div class="err" style="margin:12px">Could not load cash jobs: '+esc(e.message)+'</div>';
+  });
+}
+
+function fillClientList(){
+  var seen={},out=[];
+  _cash.forEach(function(c){var k=cleanName(c.client).toLowerCase();if(k&&!seen[k]){seen[k]=1;out.push(cleanName(c.client));}});
+  out.sort();
+  document.getElementById('c_clientlist').innerHTML=out.map(function(n){return '<option value="'+esc(n)+'">';}).join('');
+}
+
+function setCashFilter(f){_cashFilter=f;_cashOpen=null;renderCash();}
+
+function renderCash(){
+  var live=_cash.filter(function(c){return c.status!=='void';});
+  var pend=live.filter(function(c){return c.status==='pending';});
+  var pendTotal=pend.reduce(function(a,c){return a+outstanding(c);},0);
+  var thisMonth=monthOf(todayISO());
+  var recvMonth=0;
+  live.forEach(function(c){
+    if(c.advRecv!=null&&monthOf(c.advRecvDate)===thisMonth)recvMonth+=num(c.advRecv);
+    if(c.finRecv!=null&&monthOf(c.finRecvDate)===thisMonth)recvMonth+=num(c.finRecv);
+  });
+  var by={};pend.forEach(function(c){var k=cleanName(c.client);by[k]=(by[k]||0)+outstanding(c);});
+  var names=Object.keys(by).filter(function(n){return by[n]>0;}).sort(function(a,b){return by[b]-by[a];});
+  var sum='<div class="card"><div class="cb" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">'
+    +'<div><div style="font-size:11px;color:var(--tx3);font-weight:600;text-transform:uppercase">Still to receive</div><div style="font-size:20px;font-weight:700;color:var(--am)">'+inr(pendTotal)+'</div><div style="font-size:11px;color:var(--tx3)">'+pend.length+' open job'+(pend.length===1?'':'s')+'</div></div>'
+    +'<div><div style="font-size:11px;color:var(--tx3);font-weight:600;text-transform:uppercase">Received this month</div><div style="font-size:20px;font-weight:700;color:var(--gn)">'+inr(recvMonth)+'</div></div>'
+    +'</div>'
+    +(names.length?'<div style="border-top:1px solid var(--bd);padding:10px 16px;font-size:12.5px">'+names.map(function(n){return '<div style="display:flex;justify-content:space-between;padding:2px 0"><span>'+esc(n)+'</span><b>'+inr(by[n])+'</b></div>';}).join('')+'</div>':'')
+    +'</div>';
+  document.getElementById('cashSummary').innerHTML=sum;
+
+  ['pending','received','all'].forEach(function(f){
+    var b=document.getElementById('cf_'+f);
+    b.style.background=f===_cashFilter?'var(--ac)':'var(--sf2)';
+    b.style.color=f===_cashFilter?'#fff':'var(--tx2)';
+  });
+  var rows=_cash.filter(function(c){
+    if(_cashFilter==='pending')return c.status==='pending';
+    if(_cashFilter==='received')return c.status==='received';
+    return true;
+  });
+  rows.sort(function(a,b){return String(b.date).localeCompare(String(a.date));});
+  var list=document.getElementById('cashList');
+  if(!rows.length){list.innerHTML='<div style="text-align:center;color:var(--tx3);padding:24px;font-size:13px">Nothing here.</div>';return;}
+  var h='';
+  rows.forEach(function(c){
+    var st=c.status, bd=st==='received'?'bdg-drafted':st==='void'?'bdg-rejected':'bdg-new';
+    var label=st==='received'?'Paid in full':st==='void'?'Void':(c.advRecv!=null?'Part paid':'To receive');
+    var strike=st==='void'?'text-decoration:line-through;opacity:.6;':'';
+    var kv=function(k,v){return '<span style="margin-right:12px"><span style="color:var(--tx3)">'+k+'</span> <b>'+v+'</b></span>';};
+    h+='<div class="hist-row" style="'+strike+'">'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="hist-lr">'+esc(cleanName(c.client))+'</span>'
+      +'<span class="bdg '+bd+'">'+label+'</span></div>'
+      +'<div class="hist-meta">'+esc(c.date)+' \u00B7 '+esc(c.truck)+(c.lr?' \u00B7 LR '+esc(c.lr):'')+' \u00B7 '+esc(c.from)+' \u2192 '+esc(c.to)+'</div>'
+      +'<div class="hist-meta" style="margin-top:4px">'+kv('Deal',inr(c.deal))+kv('Advance',inr(c.advance))+kv('After job',inr(c.after))+'</div>'
+      +(c.note?'<div class="hist-meta">'+esc(c.note)+'</div>':'')
+      +(c.advRecv!=null?'<div class="hist-meta" style="color:var(--gn)">Advance received '+inr(c.advRecv)+' on '+esc(c.advRecvDate||'')+(num(c.advRecv)!==num(c.advance)?' (expected '+inr(c.advance)+')':'')+'</div>':'')
+      +(c.finRecv!=null?'<div class="hist-meta" style="color:var(--gn)">Final payment received '+inr(c.finRecv)+' on '+esc(c.finRecvDate||'')+(num(c.finRecv)!==num(c.after)?' (expected '+inr(c.after)+')':'')+'</div>':'')
+      +(st==='pending'?'<div class="hist-meta" style="color:var(--am)">Still to receive: <b>'+inr(outstanding(c))+'</b></div>':'')
+      +(st==='received'&&outstanding(c)>0?'<div class="hist-meta" style="color:var(--rd)">Closed with '+inr(outstanding(c))+' short of the deal</div>':'')
+      +'<div class="hist-meta" style="font-size:11px;color:var(--tx3)">Entered by '+esc((c.createdBy||'').split('@')[0])+'</div>'
+      +(st==='void'?'<div class="hist-meta" style="color:var(--rd)">Void: '+esc(c.voidReason||'')+'</div>':'');
+    if(_cashOpen&&_cashOpen.id===c._id){
+      var k=_cashOpen.kind;
+      if(k==='adv'||k==='fin'){
+        h+='<div style="margin-top:8px;display:flex;gap:6px;align-items:center"><input type="number" id="c_recvAmt" inputmode="decimal" value="'+esc(k==='adv'?c.advance:c.after)+'" style="flex:1;padding:8px;border:1.5px solid var(--bd);border-radius:6px;font-size:14px">'
+          +'<button class="btn btn-sm btn-g" onclick="confirmReceived(\''+esc(c._id)+'\',\''+k+'\')">Confirm</button>'
+          +'<button class="btn btn-sm" onclick="cashCloseAct()">Cancel</button></div>';
+      } else {
+        h+='<div style="margin-top:8px;display:flex;gap:6px;align-items:center"><input type="text" id="c_voidWhy" placeholder="Reason (required)" style="flex:1;padding:8px;border:1.5px solid var(--bd);border-radius:6px;font-size:14px">'
+          +'<button class="btn btn-sm btn-r" onclick="confirmVoid(\''+esc(c._id)+'\')">Void</button>'
+          +'<button class="btn btn-sm" onclick="cashCloseAct()">Cancel</button></div>';
+      }
+    } else if(st==='pending'){
+      h+='<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">';
+      if(isOwnerRole()){
+        if(c.advRecv==null)h+='<button class="btn btn-sm btn-g" onclick="cashOpenAct(\''+esc(c._id)+'\',\'adv\')">Advance received</button>';
+        if(c.finRecv==null)h+='<button class="btn btn-sm btn-g" onclick="cashOpenAct(\''+esc(c._id)+'\',\'fin\')">Final payment received</button>';
+      }
+      if(isOwnerRole()||(isMgr()&&c.createdBy===myEmail()))h+='<button class="btn btn-sm" onclick="cashOpenAct(\''+esc(c._id)+'\',\'void\')">Void</button>';
+      if(isMgr()&&c.createdBy===myEmail()&&NOTIFY_URL)h+='<button class="btn btn-sm" onclick="resendMail(\''+esc(c._id)+'\')">Email owner again</button>';
+      h+='</div>';
+    } else if(st==='received'&&isOwnerRole()){
+      h+='<div style="margin-top:8px"><button class="btn btn-sm" onclick="cashOpenAct(\''+esc(c._id)+'\',\'void\')">Void</button></div>';
+    }
+    h+='</div>';
+  });
+  list.innerHTML=h;
+}
+
+function cashOpenAct(id,kind){_cashOpen={id:id,kind:kind};renderCash();}
+function cashCloseAct(){_cashOpen=null;renderCash();}
+function cashMsg(id,msg){var e=document.getElementById(id);e.textContent=msg;e.style.display='';}
+
+// Ask the Apps Script to email the owner. It re-reads the entry from Firestore with the manager's own
+// login token, so the email can only contain data that really is in the database.
+function notifyOwner(id,force){
+  if(!NOTIFY_URL)return Promise.resolve({skipped:true});
+  return auth.currentUser.getIdToken().then(function(tok){
+    return fetch(NOTIFY_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({id:id,token:tok,force:!!force}),redirect:'follow'});
+  }).then(function(r){return r.json();}).then(function(j){if(j&&j.error)throw new Error(j.error);return j;});
+}
+function resendMail(id){
+  notifyOwner(id,true).then(function(){alert('Email sent to the owner.');})
+    .catch(function(e){alert('Email failed: '+e.message);});
+}
+
+function submitCash(){
+  var errEl=document.getElementById('cashErr'),okEl=document.getElementById('cashOK');
+  errEl.style.display='none';okEl.style.display='none';
+  if(!isMgr()){cashMsg('cashErr','Only the manager can add cash jobs.');return;}
+  var date=document.getElementById('c_date').value;
+  var deal=parseFloat(document.getElementById('c_deal').value);
+  var adv=parseFloat(document.getElementById('c_adv').value||'0');
+  var aft=parseFloat(document.getElementById('c_aft').value||'0');
+  var client=cleanName(document.getElementById('c_client').value);
+  var truck=document.getElementById('c_truck').value;
+  var from=document.getElementById('c_from').value, to=document.getElementById('c_to').value;
+  var lr=document.getElementById('c_lr').value.trim();
+  var note=document.getElementById('c_note').value.trim();
+  if(!date)return cashMsg('cashErr','Date is required.');
+  if(!(deal>0))return cashMsg('cashErr','Enter the deal amount.');
+  if(!(adv>=0)||!(aft>=0))return cashMsg('cashErr','Advance and after-job amounts cannot be negative.');
+  if(!client)return cashMsg('cashErr','Client name is required.');
+  if(!truck)return cashMsg('cashErr','Select a truck.');
+  if(!from||!to)return cashMsg('cashErr','Select From and To.');
+  if(from===to)return cashMsg('cashErr','From and To cannot be the same.');
+  var lc=client.toLowerCase();
+  var ex=_cash.find(function(c){return cleanName(c.client).toLowerCase()===lc;});
+  if(ex)client=cleanName(ex.client);
+  // warnings: need a second tap to go ahead
+  var warn='';
+  if(Math.abs(adv+aft-deal)>0.005)warn='Advance ('+inr(adv)+') + after job ('+inr(aft)+') = '+inr(adv+aft)+', but the deal is '+inr(deal)+'. Tap again if that is correct.';
+  var dup=_cash.some(function(c){return c.status!=='void'&&cleanName(c.client).toLowerCase()===lc&&c.date===date&&c.truck===truck&&num(c.deal)===deal;});
+  if(dup)warn='Looks like this job is already entered. Tap again to add it anyway.';
+  var key=warn+'|'+[date,deal,adv,aft,client,truck,from,to].join('~');
+  if(warn&&_cashWarnKey!==key){_cashWarnKey=key;return cashMsg('cashErr',warn);}
+  _cashWarnKey='';
+  var btn=document.getElementById('cashBtn');btn.disabled=true;btn.textContent='Saving\u2026';
+  var saved=null;
+  db.collection('cash').add({date:date,client:client,truck:truck,from:from,to:to,lr:lr,note:note,deal:deal,advance:adv,after:aft,
+    status:'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:myEmail()})
+  .then(function(ref){
+    saved=ref;
+    ['c_deal','c_adv','c_aft','c_client','c_lr','c_note'].forEach(function(i){document.getElementById(i).value='';});
+    document.getElementById('c_truck').value='';document.getElementById('c_from').value='';document.getElementById('c_to').value='';
+    cashMsg('cashOK','Added: '+client+' '+inr(deal)+(NOTIFY_URL?' \u2014 emailing owner\u2026':''));
+    return notifyOwner(ref.id).then(function(r){
+      if(!r.skipped)cashMsg('cashOK','Added: '+client+' '+inr(deal)+' \u2014 owner emailed.');
+    }).catch(function(e){
+      cashMsg('cashErr','Saved, but the email to the owner failed ('+e.message+'). Use "Email owner again" on the entry.');
+      document.getElementById('cashOK').style.display='none';
+    });
+  }).catch(function(e){cashMsg('cashErr',e.message);})
+  .then(function(){btn.disabled=false;btn.textContent='Add cash job';
+    setTimeout(function(){document.getElementById('cashOK').style.display='none';},6000);});
+}
+
+function confirmReceived(id,kind){
+  var v=parseFloat(document.getElementById('c_recvAmt').value);
+  if(!(v>=0)){alert('Enter the amount received.');return;}
+  var c=_cash.find(function(x){return x._id===id;})||{};
+  var upd={receivedBy:myEmail()};
+  var serverTs=firebase.firestore.FieldValue.serverTimestamp();
+  if(kind==='adv'){upd.advRecv=v;upd.advRecvDate=todayISO();upd.advRecvAt=serverTs;}
+  else {upd.finRecv=v;upd.finRecvDate=todayISO();upd.finRecvAt=serverTs;upd.status='received';}
+  db.collection('cash').doc(id).update(upd)
+  .then(function(){_cashOpen=null;}).catch(function(e){alert('Could not save: '+e.message);});
+}
+
+function confirmVoid(id){
+  var why=(document.getElementById('c_voidWhy').value||'').trim();
+  if(!why){alert('Give a reason.');return;}
+  db.collection('cash').doc(id).update({status:'void',voidReason:why,voidedBy:myEmail(),
+    voidedAt:firebase.firestore.FieldValue.serverTimestamp()})
+  .then(function(){_cashOpen=null;}).catch(function(e){alert('Could not save: '+e.message);});
 }
 
 function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
