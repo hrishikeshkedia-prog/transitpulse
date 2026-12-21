@@ -141,7 +141,7 @@ textarea{resize:none;height:60px}
         <div class="ch">LR Details</div>
         <div class="cb">
           <div class="row">
-            <div class="fg"><label>LR Number</label><input type="text" id="f_lr" placeholder="LR12345" autocomplete="off" spellcheck="false" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()"></div>
+            <div class="fg"><label>LR Number</label><input type="text" id="f_lr" placeholder="LR12345" autocomplete="off" spellcheck="false" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase();schedLrCheck()" onfocus="clearLrWarn()"><div id="lrDupWarn" style="display:none;font-size:11.5px;color:var(--rd);margin-top:3px"></div></div>
             <div class="fg"><label>LR Date</label><input type="date" id="f_date"></div>
           </div>
           <div class="fg"><label>Truck No.</label><select id="f_truck"><option value="">— Select —</option></select></div>
@@ -386,6 +386,7 @@ function submitLR(){
   errEl.style.display='none';okEl.style.display='none';
 
   if(!lr){errEl.textContent='LR Number is required.';errEl.style.display='';return;}
+  if(_lrDupExists){errEl.textContent='LR '+lr+' is already in the system. Edit the existing entry or use a different LR number.';errEl.style.display='';return;}
   if(!date){errEl.textContent='Date is required.';errEl.style.display='';return;}
   if(!truck){errEl.textContent='Select a truck.';errEl.style.display='';return;}
   if(!client){errEl.textContent='Select a client.';errEl.style.display='';return;}
@@ -469,6 +470,24 @@ function submitLR(){
   }
 }
 
+// LR duplicate check
+var _lrDupExists=false, _lrCheckTimer=null;
+function clearLrWarn(){document.getElementById('lrDupWarn').style.display='none';_lrDupExists=false;}
+function schedLrCheck(){clearTimeout(_lrCheckTimer);_lrCheckTimer=setTimeout(checkLrDup,600);}
+function checkLrDup(){
+  var val=document.getElementById('f_lr').value.trim();
+  if(!val){clearLrWarn();return;}
+  db.collection('lrs').where('lr','==',val).get().then(function(snap){
+    var others=snap.docs.filter(function(d){return d.id!==_editingDocId;});
+    if(others.length){
+      _lrDupExists=true;
+      var w=document.getElementById('lrDupWarn');
+      w.textContent='LR '+val+' already entered ('+others[0].data().date+'). Edit it from History or use a different number.';
+      w.style.display='';
+    } else {clearLrWarn();}
+  });
+}
+
 // Edit state
 var _editingDocId=null, _editingPhotoData=null;
 
@@ -499,6 +518,12 @@ function editLR(docId){
     showTab('new');
     window.scrollTo(0,0);
   });
+}
+
+function deleteLR(docId,lr){
+  if(!confirm('Delete LR '+lr+'? This cannot be undone.'))return;
+  db.collection('lrs').doc(docId).delete()
+    .catch(function(e){alert('Could not delete: '+e.message);});
 }
 
 function cancelEdit(){
@@ -537,6 +562,7 @@ function loadHistory(){
           +'<div style="display:flex;align-items:center;gap:6px;flex-shrink:0">'
           +'<span class="bdg '+bdgCls+'">'+bdgTxt+'</span>'
           +'<button onclick="editLR(\''+esc(doc.id)+'\')" style="background:var(--sf2);border:1px solid var(--bd);color:var(--tx2);border-radius:4px;padding:3px 10px;font-size:11px;cursor:pointer;font-family:inherit">Edit</button>'
+          +(d.status!=='drafted'?'<button onclick="deleteLR(\''+esc(doc.id)+'\',\''+esc(d.lr)+'\')" style="background:var(--rdbg);border:1px solid #fecaca;color:var(--rd);border-radius:4px;padding:3px 10px;font-size:11px;cursor:pointer;font-family:inherit">Delete</button>':'')
           +'</div>'
           +'</div>'
           +'<div class="hist-meta">'+esc(d.date)+' · '+esc(d.truck)+'</div>'
