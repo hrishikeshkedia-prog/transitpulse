@@ -521,7 +521,6 @@ function editLR(docId){
 }
 
 function deleteLR(docId,lr){
-  if(!confirm('Delete LR '+lr+'? This cannot be undone.'))return;
   db.collection('lrs').doc(docId).delete()
     .catch(function(e){alert('Could not delete: '+e.message);});
 }
