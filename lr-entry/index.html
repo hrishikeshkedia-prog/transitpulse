@@ -195,8 +195,8 @@ textarea{resize:none;height:60px}
           <div class="fg"><label>Client name</label><input type="text" id="c_client" list="c_clientlist" autocomplete="off" placeholder="Type name, or pick an existing one"><datalist id="c_clientlist"></datalist></div>
           <div class="fg"><label>Truck No.</label><select id="c_truck"><option value="">— Select —</option></select></div>
           <div class="row">
-            <div class="fg"><label>From</label><select id="c_from"><option value="">— Select —</option></select></div>
-            <div class="fg"><label>To</label><select id="c_to"><option value="">— Select —</option></select></div>
+            <div class="fg"><label>From</label><input type="text" id="c_from" list="c_placelist" autocomplete="off" placeholder="Type or pick"></div>
+            <div class="fg"><label>To</label><input type="text" id="c_to" list="c_placelist" autocomplete="off" placeholder="Type or pick"><datalist id="c_placelist"></datalist></div>
           </div>
           <div class="fg"><label>LR No. <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--tx3)">(optional)</span></label><input type="text" id="c_lr" autocomplete="off" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()"></div>
           <div class="fg"><label>Note <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--tx3)">(optional)</span></label><input type="text" id="c_note" autocomplete="off" placeholder="Material, contact person, etc."></div>
@@ -325,10 +325,24 @@ function fillDrops(){
   fillSel('f_from', _lists.places||[], 'Select place');
   fillSel('f_to', _lists.places||[], 'Select place');
   fillSel('c_truck', _lists.trucks||[], 'Select truck');
-  fillSel('c_from', _lists.places||[], 'Select place');
-  fillSel('c_to', _lists.places||[], 'Select place');
+  fillPlaces();
 }
 
+// Places for the cash-job From/To boxes: the synced list plus every place ever typed in a cash job.
+function fillPlaces(){
+  var dl=document.getElementById('c_placelist');if(!dl)return;
+  var seen={},out=[];
+  (_lists.places||[]).concat((typeof _cash!=='undefined'?_cash:[]).reduce(function(a,c){return a.concat([c.from,c.to]);},[]))
+  .forEach(function(p){p=cleanName(p);var k=p.toLowerCase();if(p&&!seen[k]){seen[k]=1;out.push(p);}});
+  out.sort(function(a,b){return a.localeCompare(b);});
+  dl.innerHTML=out.map(function(p){return '<option value="'+esc(p)+'"></option>';}).join('');
+}
+function canonPlace(v){
+  v=cleanName(v);var k=v.toLowerCase();
+  var all=(_lists.places||[]).concat(_cash.reduce(function(a,c){return a.concat([c.from,c.to]);},[]));
+  for(var i=0;i<all.length;i++){if(cleanName(all[i]).toLowerCase()===k)return cleanName(all[i]);}
+  return v;
+}
 function fillSel(id, arr, ph){
   var sel=document.getElementById(id);if(!sel)return;
   var cur=sel.value;
@@ -601,12 +615,14 @@ function renderCash(){
     return true;
   });
   rows.sort(function(a,b){return String(b.date).localeCompare(String(a.date));});
+  fillPlaces();
   var list=document.getElementById('cashList');
   if(!rows.length){list.innerHTML='<div style="text-align:center;color:var(--tx3);padding:24px;font-size:13px">Nothing here.</div>';return;}
   var h='';
   rows.forEach(function(c){
     var st=c.status, bd=st==='received'?'bdg-drafted':st==='void'?'bdg-rejected':'bdg-new';
-    var label=st==='received'?'Paid in full':st==='void'?'Void':(c.advRecv!=null?'Part paid':'To receive');
+    var vreq=(st==='pending'&&c.voidRequest===true);
+    var label=st==='received'?'Paid in full':st==='void'?'Void':vreq?'Void requested':(c.advRecv!=null?'Part paid':'To receive');
     var strike=st==='void'?'text-decoration:line-through;opacity:.6;':'';
     var kv=function(k,v){return '<span style="margin-right:12px"><span style="color:var(--tx3)">'+k+'</span> <b>'+v+'</b></span>';};
     h+='<div class="hist-row" style="'+strike+'">'
@@ -620,7 +636,9 @@ function renderCash(){
       +(st==='pending'?'<div class="hist-meta" style="color:var(--am)">Still to receive: <b>'+inr(outstanding(c))+'</b></div>':'')
       +(st==='received'&&outstanding(c)>0?'<div class="hist-meta" style="color:var(--rd)">Closed with '+inr(outstanding(c))+' short of the deal</div>':'')
       +'<div class="hist-meta" style="font-size:11px;color:var(--tx3)">Entered by '+esc((c.createdBy||'').split('@')[0])+'</div>'
-      +(st==='void'?'<div class="hist-meta" style="color:var(--rd)">Void: '+esc(c.voidReason||'')+'</div>':'');
+      +(st==='void'?'<div class="hist-meta" style="color:var(--rd)">Void: '+esc(c.voidReason||'')+(c.voidedBy&&c.voidRequest===true&&c.voidRequestedBy&&c.voidedBy!==c.voidRequestedBy?' (requested by '+esc(String(c.voidRequestedBy).split('@')[0])+', approved by owner)':'')+'</div>':'')
+      +(vreq?'<div class="hist-meta" style="color:var(--rd)"><b>Void requested</b> by '+esc(String(c.voidRequestedBy||'').split('@')[0])+': '+esc(c.voidRequestReason||'')+'</div>':'')
+      +(st==='pending'&&c.voidRequest===false&&c.voidRejectedAt?'<div class="hist-meta" style="color:var(--tx3)">An earlier void request was rejected by the owner.</div>':'');
     if(_cashOpen&&_cashOpen.id===c._id){
       var k=_cashOpen.kind;
       if(k==='adv'||k==='fin'){
@@ -629,16 +647,23 @@ function renderCash(){
           +'<button class="btn btn-sm" onclick="cashCloseAct()">Cancel</button></div>';
       } else {
         h+='<div style="margin-top:8px;display:flex;gap:6px;align-items:center"><input type="text" id="c_voidWhy" placeholder="Reason (required)" style="flex:1;padding:8px;border:1.5px solid var(--bd);border-radius:6px;font-size:14px">'
-          +'<button class="btn btn-sm btn-r" onclick="confirmVoid(\''+esc(c._id)+'\')">Void</button>'
+          +'<button class="btn btn-sm btn-r" onclick="confirmVoid(\''+esc(c._id)+'\')">'+(isMgr()?'Send void request':'Void')+'</button>'
           +'<button class="btn btn-sm" onclick="cashCloseAct()">Cancel</button></div>';
       }
     } else if(st==='pending'){
       h+='<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">';
-      if(isOwnerRole()){
+      if(isOwnerRole()&&vreq){
+        h+='<button class="btn btn-sm btn-r" onclick="approveVoid(\''+esc(c._id)+'\')">Approve void</button>'
+          +'<button class="btn btn-sm" onclick="rejectVoid(\''+esc(c._id)+'\')">Reject</button>';
+      } else if(isOwnerRole()){
         if(c.advRecv==null)h+='<button class="btn btn-sm btn-g" onclick="cashOpenAct(\''+esc(c._id)+'\',\'adv\')">Advance received</button>';
         if(c.finRecv==null)h+='<button class="btn btn-sm btn-g" onclick="cashOpenAct(\''+esc(c._id)+'\',\'fin\')">Final payment received</button>';
       }
-      if(isOwnerRole()||(isMgr()&&c.createdBy===myEmail()))h+='<button class="btn btn-sm" onclick="cashOpenAct(\''+esc(c._id)+'\',\'void\')">Void</button>';
+      if(isOwnerRole()&&!vreq)h+='<button class="btn btn-sm" onclick="cashOpenAct(\''+esc(c._id)+'\',\'void\')">Void</button>';
+      if(isMgr()&&c.createdBy===myEmail()){
+        if(vreq)h+='<span class="hist-meta" style="align-self:center">Waiting for owner to approve the void</span>';
+        else h+='<button class="btn btn-sm" onclick="cashOpenAct(\''+esc(c._id)+'\',\'void\')">Request void</button>';
+      }
       if(isMgr()&&c.createdBy===myEmail()&&NOTIFY_URL)h+='<button class="btn btn-sm" onclick="resendMail(\''+esc(c._id)+'\')">Email owner again</button>';
       h+='</div>';
     } else if(st==='received'&&isOwnerRole()){
@@ -655,11 +680,11 @@ function cashMsg(id,msg){var e=document.getElementById(id);e.textContent=msg;e.s
 
 // Ask the Apps Script to email the owner. It re-reads the entry from Firestore with the manager's own
 // login token, so the email can only contain data that really is in the database.
-function notifyOwner(id,force){
+function notifyOwner(id,force,kind){
   if(!NOTIFY_URL)return Promise.resolve({skipped:true});
   return auth.currentUser.getIdToken().then(function(tok){
     return fetch(NOTIFY_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify({id:id,token:tok,force:!!force}),redirect:'follow'});
+      body:JSON.stringify({id:id,token:tok,force:!!force,kind:kind||'new'}),redirect:'follow'});
   }).then(function(r){return r.json();}).then(function(j){if(j&&j.error)throw new Error(j.error);return j;});
 }
 function resendMail(id){
@@ -677,7 +702,7 @@ function submitCash(){
   var aft=parseFloat(document.getElementById('c_aft').value||'0');
   var client=cleanName(document.getElementById('c_client').value);
   var truck=document.getElementById('c_truck').value;
-  var from=document.getElementById('c_from').value, to=document.getElementById('c_to').value;
+  var from=canonPlace(document.getElementById('c_from').value), to=canonPlace(document.getElementById('c_to').value);
   var lr=document.getElementById('c_lr').value.trim();
   var note=document.getElementById('c_note').value.trim();
   if(!date)return cashMsg('cashErr','Date is required.');
@@ -685,8 +710,8 @@ function submitCash(){
   if(!(adv>=0)||!(aft>=0))return cashMsg('cashErr','Advance and after-job amounts cannot be negative.');
   if(!client)return cashMsg('cashErr','Client name is required.');
   if(!truck)return cashMsg('cashErr','Select a truck.');
-  if(!from||!to)return cashMsg('cashErr','Select From and To.');
-  if(from===to)return cashMsg('cashErr','From and To cannot be the same.');
+  if(!from||!to)return cashMsg('cashErr','Enter From and To.');
+  if(from.toLowerCase()===to.toLowerCase())return cashMsg('cashErr','From and To cannot be the same.');
   var lc=client.toLowerCase();
   var ex=_cash.find(function(c){return cleanName(c.client).toLowerCase()===lc;});
   if(ex)client=cleanName(ex.client);
@@ -733,9 +758,29 @@ function confirmReceived(id,kind){
 function confirmVoid(id){
   var why=(document.getElementById('c_voidWhy').value||'').trim();
   if(!why){alert('Give a reason.');return;}
-  db.collection('cash').doc(id).update({status:'void',voidReason:why,voidedBy:myEmail(),
-    voidedAt:firebase.firestore.FieldValue.serverTimestamp()})
+  var ts=firebase.firestore.FieldValue.serverTimestamp();
+  if(isMgr()){
+    // The manager can only ask. The owner has to approve before anything becomes void.
+    db.collection('cash').doc(id).update({voidRequest:true,voidRequestReason:why,voidRequestedBy:myEmail(),voidRequestedAt:ts})
+    .then(function(){_cashOpen=null;
+      return notifyOwner(id,false,'void').then(function(){alert('Void request sent. The owner has to approve it.');})
+        .catch(function(){alert('Request saved, but the email to the owner failed. Tell him to open Cash Jobs.');});
+    }).catch(function(e){alert('Could not save: '+e.message);});
+    return;
+  }
+  db.collection('cash').doc(id).update({status:'void',voidReason:why,voidedBy:myEmail(),voidedAt:ts})
   .then(function(){_cashOpen=null;}).catch(function(e){alert('Could not save: '+e.message);});
+}
+function approveVoid(id){
+  var c=_cash.find(function(x){return x._id===id;})||{};
+  if(!confirm('Approve voiding this job? It cannot be undone.'))return;
+  db.collection('cash').doc(id).update({status:'void',voidReason:c.voidRequestReason||'Void approved',voidedBy:myEmail(),
+    voidedAt:firebase.firestore.FieldValue.serverTimestamp()})
+  .catch(function(e){alert('Could not save: '+e.message);});
+}
+function rejectVoid(id){
+  db.collection('cash').doc(id).update({voidRequest:false,voidRejectedBy:myEmail(),voidRejectedAt:firebase.firestore.FieldValue.serverTimestamp()})
+  .catch(function(e){alert('Could not save: '+e.message);});
 }
 
 function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
