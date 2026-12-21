@@ -540,7 +540,7 @@ function loadHistory(){
 // ---------- CASH JOBS (non-CEAT jobs, cash paid to the owner) ----------
 // Each job has: deal (total agreed), advance (paid at start), after (to be paid when job is done).
 // Owner/father record what actually arrived: advRecv (advance) and finRecv (final payment).
-var NOTIFY_URL='';   // Google Apps Script web-app URL that emails the owner (see apps-script-notify.gs). Empty = no email.
+var NOTIFY_URL='https://script.google.com/macros/s/AKfycbxhG8rtecobXsJPaLOK-3AtlBnqe60GNr3Mqg8l8e_l2_3abepmzwweAVtQ8TQpG2Bw/exec';   // Google Apps Script web-app URL that emails the owner (see apps-script-notify.gs). Empty = no email.
 var _cash=[], _cashFilter='pending', _cashUnsub=null, _cashOpen=null, _cashWarnKey='';
 function inr(n){return '\u20B9'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});}
 function cleanName(v){return String(v||'').replace(/\s+/g,' ').trim();}
