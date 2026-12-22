@@ -364,6 +364,7 @@ tr:hover td{background:#fafafa}
   <div class="sb-link" onclick="nav('invoice')"><span class="sb-ic">🧾</span>Transport Invoice</div>
   <div class="sb-link" onclick="nav('cfainvoice')"><span class="sb-ic">📋</span>CFA Invoice</div>
   <div class="sb-link" onclick="nav('payments')"><span class="sb-ic">💳</span>Payments<span class="sb-bdg" id="payBdg" style="display:none;background:var(--gn)">0</span></div>
+  <div class="sb-link" onclick="nav('bank')"><span class="sb-ic">🏦</span>Bank</div>
   <div class="sb-link" onclick="nav('lrinbox')"><span class="sb-ic">📥</span>LR Inbox<span class="sb-bdg" id="lrBdg" style="display:none;background:var(--am)">0</span></div>
   <div class="sb-link" onclick="nav('lrs')"><span class="sb-ic">📁</span>LR Documents</div>
   <div class="sb-sec">Reports</div>
@@ -702,6 +703,18 @@ tr:hover td{background:#fafafa}
 </div>
 
 <!-- LR INBOX -->
+<div id="bank" class="pg">
+  <div class="ph"><div><div class="ph-title">Bank</div><div class="ph-sub">HDFC statement — import, categorise, match to recorded payments</div></div></div>
+  <div class="card"><div class="ch"><span class="ct">Import statement</span></div><div class="cb">
+    <div class="ib">Open the statement from the HDFC email (type the password on HDFC's own page), choose <b>Account Statement</b>, select all (Ctrl+A), copy (Ctrl+C) and paste below. Nothing is saved until you press Import, and the balance is checked row by row first.</div>
+    <textarea id="bk_paste" rows="5" style="width:100%;padding:10px;border:1.5px solid var(--bd);border-radius:var(--rs);font-size:12px" placeholder="Paste the statement text here"></textarea>
+    <div class="br"><button class="btn btn-p" onclick="bankPreview()">Check statement</button><button class="btn btn-gh" onclick="document.getElementById('bk_paste').value='';bankPrev=null;renderBankPrev()">Clear</button></div>
+    <div id="bk_prev"></div>
+  </div></div>
+  <div id="bk_sum"></div>
+  <div id="bk_led"></div>
+</div>
+
 <div id="lrinbox" class="pg">
   <div class="ph"><div><div class="ph-title">LR Inbox</div><div class="ph-sub">LR entries from the manager — draft an invoice from each</div></div><button class="btn btn-sm" id="fbSyncBtn" onclick="syncListsToFb()" title="Push trucks/clients/places to manager app" style="margin-left:auto">↑ Sync Lists</button></div>
   <div id="lrInboxBody"><div style="text-align:center;color:var(--tx3);padding:32px;font-size:13px">Not connected to Firebase.</div></div>
@@ -804,6 +817,7 @@ function confirmReset(){if(!confirm('This permanently deletes ALL your data. Are
 function uK(s){return 'fdp_'+CU+'_'+s}
 function defCo(){return{name:'',addr1:'',addr2:'',gstin:'',state:'',email:'',mobile:'',bank:'',branch:'',acc:'',ifsc:'',vendorCode:'',sgst:9,cgst:9,igst:0,places:[],vehicles:[],cfaLocations:[{id:'l0',label:'Location 1',plantName:'',warehouseName:'',warehouseAddr:'',buyerGst:''},{id:'l1',label:'Location 2',plantName:'',warehouseName:'',warehouseAddr:'',buyerGst:''},{id:'l2',label:'Location 3',plantName:'',warehouseName:'',warehouseAddr:'',buyerGst:''}],cfaInvoices:[]};}
 function defFin(){var m=new Date().toLocaleString('en-US',{month:'short'});var o={};o[m]={income:{'Business Income':0},office:{'Fuel & Maintenance':0,'Office Expenses':0},personal:{Household:0,Utilities:0},emis:[]};return o;}
+var bankTx=[];
 var COMPANY=defCo(),trips=[],payments=[],invoices=[],clients=[],savedMails=[],lrMeta=[],truckOrders=[];
 var finData=defFin(),finM='',finEdit=false,finDeb=null,finDC=null,finLC=null;
 var incM='',incDC=null,incLC=null;
@@ -820,6 +834,7 @@ function loadAll(){
   try{savedMails=JSON.parse(localStorage.getItem(uK('ml'))||'[]')}catch(e){savedMails=[]}
   try{lrMeta=JSON.parse(localStorage.getItem(uK('lr'))||'[]')}catch(e){lrMeta=[]}
   try{truckOrders=JSON.parse(localStorage.getItem(uK('to'))||'[]')}catch(e){truckOrders=[]}
+  try{bankTx=JSON.parse(localStorage.getItem(uK('bk'))||'[]')}catch(e){bankTx=[]}
   // Strip cfaInvoices from nested company snapshots (migration for storage bloat fix)
   var _cleaned=false;
   invoices.forEach(function(inv){if(inv.company&&inv.company.cfaInvoices&&inv.company.cfaInvoices.length){inv.company.cfaInvoices=[];_cleaned=true;}});
@@ -842,11 +857,183 @@ function saveAll(){
     localStorage.setItem(uK('ml'),JSON.stringify(savedMails));
     localStorage.setItem(uK('lr'),JSON.stringify(lrMeta));
     localStorage.setItem(uK('to'),JSON.stringify(truckOrders));
+    localStorage.setItem(uK('bk'),JSON.stringify(bankTx));
   }catch(e){console.warn('Storage full:',e);alert('⚠️ Storage limit reached — your data was NOT saved.\nPlease go to Settings → Export Backup immediately to avoid data loss.');}
 }
 function autoSave(){setTimeout(saveAll,350)}
-function exportData(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:1,user:CU,at:new Date().toISOString(),trips,payments,invoices,clients,company:COMPANY,finData,savedMails,truckOrders},null,2)],{type:'application/json'}));a.download='FreightDeskPro_'+CU+'_'+new Date().toISOString().slice(0,10)+'.json';a.click();}
-function importData(e){var file=e.target.files[0];if(!file)return;var r=new FileReader();r.onload=function(ev){try{var d=JSON.parse(ev.target.result);if(!confirm('Import will REPLACE all current data. Continue?'))return;trips=d.trips||[];payments=d.payments||[];invoices=d.invoices||[];clients=d.clients||[];if(d.company)COMPANY=d.company;if(d.finData)finData=d.finData;if(d.savedMails)savedMails=d.savedMails;if(d.truckOrders)truckOrders=d.truckOrders;saveAll();render();renderFinance();loadSetForm();document.getElementById('sbCo').textContent=COMPANY.name||'—';alert('Import successful.');}catch(err){alert('Invalid backup file.');}};r.readAsText(file);e.target.value='';}
+function exportData(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:1,user:CU,at:new Date().toISOString(),trips,payments,invoices,clients,company:COMPANY,finData,savedMails,truckOrders,bankTx},null,2)],{type:'application/json'}));a.download='FreightDeskPro_'+CU+'_'+new Date().toISOString().slice(0,10)+'.json';a.click();}
+function importData(e){var file=e.target.files[0];if(!file)return;var r=new FileReader();r.onload=function(ev){try{var d=JSON.parse(ev.target.result);if(!confirm('Import will REPLACE all current data. Continue?'))return;trips=d.trips||[];payments=d.payments||[];invoices=d.invoices||[];clients=d.clients||[];if(d.company)COMPANY=d.company;if(d.finData)finData=d.finData;if(d.savedMails)savedMails=d.savedMails;if(d.truckOrders)truckOrders=d.truckOrders;if(d.bankTx)bankTx=d.bankTx;saveAll();render();renderFinance();loadSetForm();document.getElementById('sbCo').textContent=COMPANY.name||'—';alert('Import successful.');}catch(err){alert('Invalid backup file.');}};r.readAsText(file);e.target.value='';}
+
+// ══════════ BANK — HDFC statement import, ledger, categories, matching to recorded payments ══════════
+var bankPrev=null,bankMon='',bankCatF='';
+var BANK_CATS=['CEAT receipt','Inter-firm (SSL)','Salary','Advance','Cash withdrawal','Other receipt','Other payment'];
+function bkN(s){return(s===undefined||s===null||s==='-'||s==='')?0:parseFloat(String(s).replace(/,/g,''))||0;}
+function bkIso(d){var m=String(d||'').match(/^(\d\d)[\/-](\d\d)[\/-](\d{4})$/);return m?m[3]+'-'+m[2]+'-'+m[1]:'';}
+function bkP(n){return '\u20B9'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function bkCat(desc,dr,cr){
+  var u=String(desc).toUpperCase();
+  if(cr>0)return u.indexOf('CEAT')>=0?'CEAT receipt':'Other receipt';
+  if(u.indexOf('SHREE SATI LOGISTICS')>=0)return 'Inter-firm (SSL)';
+  if(/SALAR[IY]/.test(u))return 'Salary';
+  if(/SELF\s*-?\s*CHQ/.test(u)||/\bCASH\b/.test(u))return 'Cash withdrawal';
+  if(/\bADV(ANCE)?\b/.test(u))return 'Advance';
+  return 'Other payment';
+}
+function bkParty(desc){
+  var s=String(desc).split('-').map(function(x){return x.trim();});
+  if(/^(NEFT|IMPS|RTGS)/i.test(s[0])&&s[2])return s[2];
+  return s[s.length-1]||String(desc);
+}
+function bkHead(t){
+  function g(re){var m=re.exec(t);return m?parseFloat(m[1].replace(/,/g,'')):null;}
+  var a=/Account number\s*(\d{9,18})/i.exec(t);
+  return{open:g(/Opening Balance[\s:]*\u20B9?\s*([\d,]+\.\d\d)/i),close:g(/Closing Balance(?!\s*\()[\s:]*\u20B9?\s*([\d,]+\.\d\d)/i),
+    dr:g(/Debit Amount[\s:]*\u20B9?\s*([\d,]+\.\d\d)/i),cr:g(/Credit Amount[\s:]*\u20B9?\s*([\d,]+\.\d\d)/i),
+    dc:g(/Debit Count[\s:]*(\d+)/i),cc:g(/Credit Count[\s:]*(\d+)/i),acct:a?a[1]:''};
+}
+function bkParse(text){
+  var t=String(text||'').replace(/\r/g,'').replace(/\t/g,' ').replace(/\u00a0/g,' ');
+  var rx=/^(\d\d\/\d\d\/\d{4})\s+(.*?)\s+(\S+)\s+(\d\d-\d\d-\d{4})\s+(-|[\d,]+\.\d\d)\s+(-|[\d,]+\.\d\d)\s+([\d,]+\.\d\d)$/;
+  var starts=/^\d\d\/\d\d\/\d{4}\s/,rows=[],bad=[],cur=null;
+  function tryRow(s){var m=rx.exec(s.replace(/\s+/g,' ').trim());return m?{date:bkIso(m[1]),desc:m[2],ref:m[3],vdate:bkIso(m[4]),dr:bkN(m[5]),cr:bkN(m[6]),bal:bkN(m[7])}:null;}
+  function flush(){if(cur===null)return;var r=tryRow(cur);if(r)rows.push(r);else bad.push(cur.slice(0,90));cur=null;}
+  t.split('\n').forEach(function(l){
+    var s=l.trim();if(!s)return;
+    if(starts.test(s)){flush();cur=s;}
+    else if(cur!==null){if(tryRow(cur))flush();else cur+=' '+s;}
+  });
+  flush();
+  return{rows:rows,bad:bad,head:bkHead(t)};
+}
+function bkKey(r){return[r.date,r.ref,r.dr,r.cr,r.bal].join('|');}
+function bkCheck(p){
+  var errs=[],warns=[],r=p.rows,h=p.head,i;
+  if(!r.length)return{errs:['No transactions found in the pasted text.'],warns:[]};
+  if(p.bad.length)errs.push(p.bad.length+' line(s) look like transactions but could not be read, e.g. "'+p.bad[0]+'".');
+  var prev=h.open!==null?h.open:r[0].bal+r[0].dr-r[0].cr;
+  for(i=0;i<r.length;i++){
+    if(Math.abs(prev-r[i].dr+r[i].cr-r[i].bal)>0.005){errs.push('Running balance breaks at row '+(i+1)+' ('+r[i].date.split('-').reverse().join('/')+', ref '+r[i].ref+'): expected '+bkP(prev-r[i].dr+r[i].cr)+' but the statement says '+bkP(r[i].bal)+'. A line may be missing or misread.');break;}
+    prev=r[i].bal;
+  }
+  var sd=0,sc=0,nd=0,nc=0;r.forEach(function(x){sd+=x.dr;sc+=x.cr;if(x.dr>0)nd++;if(x.cr>0)nc++;});
+  if(h.dr!==null&&Math.abs(sd-h.dr)>0.005)errs.push('Debits add up to '+bkP(sd)+' but the statement header says '+bkP(h.dr)+'.');
+  if(h.cr!==null&&Math.abs(sc-h.cr)>0.005)errs.push('Credits add up to '+bkP(sc)+' but the statement header says '+bkP(h.cr)+'.');
+  if(h.dc!==null&&nd!==h.dc)errs.push('Found '+nd+' debit rows but the header says '+h.dc+'.');
+  if(h.cc!==null&&nc!==h.cc)errs.push('Found '+nc+' credit rows but the header says '+h.cc+'.');
+  if(h.close!==null&&Math.abs(r[r.length-1].bal-h.close)>0.005)errs.push('Last balance '+bkP(r[r.length-1].bal)+' does not match the header closing balance '+bkP(h.close)+'.');
+  if(h.open===null)warns.push('Opening balance not found in the pasted text, so the first row was not checked.');
+  // continuity with what is already stored
+  var firstD=r[0].date,before=bankTx.filter(function(t){return t.date<firstD;});
+  if(before.length&&h.open!==null){var lastB=before[before.length-1].bal;if(Math.abs(lastB-h.open)>0.005)warns.push('This statement opens at '+bkP(h.open)+' but your stored ledger closes at '+bkP(lastB)+' just before it. A period may be missing between them.');}
+  if(h.acct&&bankTx.length&&bankTx[0].ac&&bankTx[0].ac!==h.acct)warns.push('Account '+h.acct+' differs from the account already stored ('+bankTx[0].ac+').');
+  return{errs:errs,warns:warns,sd:sd,sc:sc,nd:nd,nc:nc};
+}
+function bankPreview(){
+  var p=bkParse(document.getElementById('bk_paste').value),c=bkCheck(p);
+  var have={};bankTx.forEach(function(t){have[t.id]=1;});
+  var fresh=p.rows.filter(function(r){return!have[bkKey(r)];});
+  bankPrev={p:p,c:c,fresh:fresh};renderBankPrev();
+}
+function renderBankPrev(){
+  var el=document.getElementById('bk_prev');if(!el)return;
+  if(!bankPrev){el.innerHTML='';return;}
+  var p=bankPrev.p,c=bankPrev.c,h='<div style="margin-top:12px">';
+  if(p.rows.length){var f=p.rows[0].date.split('-').reverse().join('/'),l=p.rows[p.rows.length-1].date.split('-').reverse().join('/');
+    h+='<div style="font-size:13px;margin-bottom:8px"><b>'+p.rows.length+'</b> transactions, '+f+' to '+l+' \u00B7 credits <b class="pos">'+bkP(c.sc||0)+'</b> ('+(c.nc||0)+') \u00B7 debits <b class="neg">'+bkP(c.sd||0)+'</b> ('+(c.nd||0)+')</div>';}
+  c.errs.forEach(function(e){h+='<div class="wb" style="margin-bottom:8px;background:#fef2f2;border-color:#fecaca;color:#991b1b">\u274C '+eQ(e)+'</div>';});
+  c.warns.forEach(function(e){h+='<div class="wb" style="margin-bottom:8px">\u26A0 '+eQ(e)+'</div>';});
+  if(!c.errs.length){
+    h+='<div style="font-size:13px;color:var(--gn);margin-bottom:8px">\u2714 Running balance checks out on every row'+(p.head.dr!==null?' and the totals match the statement header':'')+'.</div>';
+    var dup=p.rows.length-bankPrev.fresh.length;
+    h+='<div style="font-size:13px;margin-bottom:8px"><b>'+bankPrev.fresh.length+'</b> new'+(dup?', '+dup+' already imported (will be skipped)':'')+'.</div>';
+    if(bankPrev.fresh.length)h+='<button class="btn btn-g" onclick="bankImport()">Import '+bankPrev.fresh.length+' transactions</button>';
+  }else h+='<div style="font-size:12px;color:var(--tx3)">Nothing can be imported until these are fixed. Try copying the statement again (select all on the page).</div>';
+  el.innerHTML=h+'</div>';
+}
+function bankImport(){
+  if(!bankPrev||bankPrev.c.errs.length||!bankPrev.fresh.length)return;
+  var batch=Date.now(),ac=bankPrev.p.head.acct||'';
+  var have={};bankTx.forEach(function(t){have[t.id]=1;});
+  bankPrev.p.rows.forEach(function(r,i){
+    var id=bkKey(r);if(have[id])return;have[id]=1;
+    bankTx.push({id:id,date:r.date,desc:r.desc,ref:r.ref,vdate:r.vdate,dr:r.dr,cr:r.cr,bal:r.bal,cat:bkCat(r.desc,r.dr,r.cr),party:bkParty(r.desc),batch:batch,seq:i,ac:ac});
+  });
+  bankTx.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:(a.batch-b.batch)||(a.seq-b.seq);});
+  var n=bankPrev.fresh.length;bankPrev=null;document.getElementById('bk_paste').value='';
+  saveAll();bankMon='';renderBank();alert(n+' transactions imported.');
+}
+function bankUndo(){
+  if(!bankTx.length)return;
+  var mx=Math.max.apply(null,bankTx.map(function(t){return t.batch||0;}));
+  var n=bankTx.filter(function(t){return t.batch===mx;}).length;
+  if(!confirm('Undo the last import? This removes the '+n+' transactions added by it. You can paste the statement again to re-import.'))return;
+  bankTx=bankTx.filter(function(t){return t.batch!==mx;});saveAll();renderBank();
+}
+function bankSetCat(i,v){if(bankTx[i]){bankTx[i].cat=v;saveAll();renderBank();}}
+function bankConfirm(i,inv){if(bankTx[i]){bankTx[i].inv=inv;saveAll();renderBank();}}
+function bankUnlink(i){if(bankTx[i]){delete bankTx[i].inv;saveAll();renderBank();}}
+function bankMonthSel(v){bankMon=v;renderBank();}
+function bankCatSel(v){bankCatF=v;renderBank();}
+// Suggest which recorded payment each CEAT credit belongs to: same net amount, nearest date, one payment per credit.
+// Nothing is changed in Payments or Invoices; a suggestion only becomes a link when you press Confirm.
+function bkMatches(){
+  var pays=payments.map(function(p,i){return{i:i,inv:p.invoice,net:+p.net||0,date:p.date||''};});
+  var used={},res={};
+  function dd(a,b){return Math.abs((new Date(a)-new Date(b))/864e5)||0;}
+  bankTx.forEach(function(t){if(t.inv){var k=pays.findIndex(function(p){return p.inv===t.inv&&!used[p.i];});if(k>=0)used[pays[k].i]=1;res[t.id]={inv:t.inv,state:'confirmed'};}});
+  bankTx.filter(function(t){return t.cr>0&&t.cat==='CEAT receipt'&&!t.inv;}).forEach(function(t){
+    var cand=pays.filter(function(p){return!used[p.i]&&Math.abs(p.net-t.cr)<0.5;});
+    if(!cand.length){res[t.id]={state:'none'};return;}
+    cand.sort(function(a,b){return dd(a.date,t.date)-dd(b.date,t.date);});
+    used[cand[0].i]=1;res[t.id]={inv:cand[0].inv,state:(cand.length===1&&dd(cand[0].date,t.date)<=7)?'matched':'maybe',n:cand.length};
+  });
+  var lo=bankTx.length?bankTx[0].date:'',hi=bankTx.length?bankTx[bankTx.length-1].date:'';
+  var missing=pays.filter(function(p){return!used[p.i]&&p.date&&lo&&p.date>=lo&&p.date<=hi;});
+  return{res:res,missing:missing};
+}
+function renderBank(){
+  var sum=document.getElementById('bk_sum'),led=document.getElementById('bk_led');if(!sum||!led)return;
+  renderBankPrev();
+  if(!bankTx.length){sum.innerHTML='';led.innerHTML='<div style="text-align:center;color:var(--tx3);padding:28px;font-size:13px">No bank transactions yet. Paste a statement above.</div>';return;}
+  var months=[];bankTx.forEach(function(t){var m=t.date.slice(0,7);if(months.indexOf(m)<0)months.push(m);});
+  var rows=bankTx.map(function(t,i){return{t:t,i:i};});
+  var inMon=rows.filter(function(x){return!bankMon||x.t.date.slice(0,7)===bankMon;});
+  var open=inMon.length?inMon[0].t.bal+inMon[0].t.dr-inMon[0].t.cr:0,close=inMon.length?inMon[inMon.length-1].t.bal:0;
+  var cr=0,dr=0,byCat={};
+  inMon.forEach(function(x){cr+=x.t.cr;dr+=x.t.dr;var c=byCat[x.t.cat]||(byCat[x.t.cat]={cr:0,dr:0,n:0});c.cr+=x.t.cr;c.dr+=x.t.dr;c.n++;});
+  var M=bkMatches();
+  var unm=0,may=0;Object.keys(M.res).forEach(function(k){var s=M.res[k].state;if(s==='none')unm++;if(s==='maybe')may++;});
+  var tile=function(l,v,c){return '<div class="card" style="flex:1;min-width:130px;margin-bottom:10px"><div class="cb" style="padding:12px 14px"><div style="font-size:11px;color:var(--tx3);text-transform:uppercase;letter-spacing:.06em">'+l+'</div><div class="mono '+(c||'')+'" style="font-size:16px;font-weight:700;margin-top:4px">'+v+'</div></div></div>';};
+  var h='<div class="ph" style="margin-bottom:8px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select onchange="bankMonthSel(this.value)"><option value="">All months</option>'
+    +months.map(function(m){return '<option value="'+m+'"'+(m===bankMon?' selected':'')+'>'+m+'</option>';}).join('')+'</select>'
+    +'<button class="btn btn-sm" onclick="bankUndo()">\u21A9 Undo last import</button></div></div>'
+    +'<div style="display:flex;flex-wrap:wrap;gap:10px">'+tile('Opening',bkP(open))+tile('Money in',bkP(cr),'pos')+tile('Money out',bkP(dr),'neg')+tile('Closing',bkP(close))+'</div>';
+  h+='<div class="card"><div class="ch"><span class="ct">By category</span></div><div class="tw"><table><thead><tr><th>Category</th><th>Txns</th><th>In</th><th>Out</th></tr></thead><tbody>'
+    +BANK_CATS.filter(function(c){return byCat[c];}).map(function(c){var b=byCat[c];return '<tr><td>'+eQ(c)+'</td><td>'+b.n+'</td><td class="mono pos">'+(b.cr?bkP(b.cr):'')+'</td><td class="mono neg">'+(b.dr?bkP(b.dr):'')+'</td></tr>';}).join('')+'</tbody></table></div></div>';
+  if(unm||may||M.missing.length){
+    h+='<div class="wb" style="margin-bottom:12px">'
+      +(unm?'<b>'+unm+'</b> CEAT credit(s) have no matching recorded payment. ':'')
+      +(may?'<b>'+may+'</b> match by amount only, several payments have the same amount, so check them. ':'')
+      +(M.missing.length?'<b>'+M.missing.length+'</b> payment(s) recorded in Payments in this period were not found in the bank: '+M.missing.slice(0,6).map(function(p){return eQ(p.inv);}).join(', ')+(M.missing.length>6?'\u2026':'')+'.':'')+'</div>';
+  }
+  sum.innerHTML=h;
+  var show=inMon.filter(function(x){return!bankCatF||x.t.cat===bankCatF;});
+  var th='<div class="card"><div class="ch"><span class="ct">Transactions</span><select onchange="bankCatSel(this.value)"><option value="">All categories</option>'
+    +BANK_CATS.map(function(c){return '<option'+(c===bankCatF?' selected':'')+'>'+eQ(c)+'</option>';}).join('')+'</select></div><div class="tw"><table><thead><tr><th>Date</th><th>Details</th><th>Category</th><th>Out</th><th>In</th><th>Balance</th><th>Invoice</th></tr></thead><tbody>';
+  show.forEach(function(x){
+    var t=x.t,m=M.res[t.id]||{},mt='';
+    if(t.cr>0&&t.cat==='CEAT receipt'){
+      if(m.state==='confirmed')mt='<span class="pos">\u2714 '+eQ(m.inv)+'</span> <a href="#" onclick="bankUnlink('+x.i+');return false" style="font-size:11px">unlink</a>';
+      else if(m.state==='matched')mt=eQ(m.inv)+' <button class="btn btn-sm" onclick="bankConfirm('+x.i+',\''+eQ(m.inv).replace(/'/g,"\\'")+'\')">Confirm</button>';
+      else if(m.state==='maybe')mt='<span class="warn">\u2248 '+eQ(m.inv)+(m.n>1?' (1 of '+m.n+')':' (date differs)')+'</span> <button class="btn btn-sm" onclick="bankConfirm('+x.i+',\''+eQ(m.inv).replace(/'/g,"\\'")+'\')">Confirm</button>';
+      else mt='<span style="color:var(--tx3)">no payment recorded</span>';
+    }
+    th+='<tr><td style="white-space:nowrap">'+eQ(fD(t.date))+'</td><td style="max-width:260px"><div style="font-weight:500">'+eQ(t.party)+'</div><div style="font-size:11px;color:var(--tx3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+eQ(t.desc)+'">'+eQ(t.ref)+'</div></td>'
+      +'<td><select onchange="bankSetCat('+x.i+',this.value)" style="font-size:12px">'+BANK_CATS.map(function(c){return '<option'+(c===t.cat?' selected':'')+'>'+eQ(c)+'</option>';}).join('')+'</select></td>'
+      +'<td class="mono neg">'+(t.dr?bkP(t.dr):'')+'</td><td class="mono pos">'+(t.cr?bkP(t.cr):'')+'</td><td class="mono">'+bkP(t.bal)+'</td><td style="white-space:nowrap">'+mt+'</td></tr>';
+  });
+  led.innerHTML=th+'</tbody></table></div></div>';
+}
 
 // ══════════ HELPERS ══════════
 var fmt=function(v){return '₹'+Math.abs(Math.round(v)).toLocaleString('en-IN')};
@@ -952,6 +1139,7 @@ function nav(pg){
   if(pg==='mails'){checkAutoMails();renderMails();}
   if(pg==='lrs'){renderLRTable();populateLRInvList();}
   if(pg==='payments'){renderAgent();if(Date.now()-agentLast>60000)agentCheck(false);}
+  if(pg==='bank')renderBank();
   if(pg==='lrinbox'){renderLrInbox();if(_fbUser&&!_lrUnsub)lrInboxListen();}
   window.scrollTo(0,0);var _mn=document.querySelector('.main');if(_mn){_mn.scrollTop=0;_mn.scrollLeft=0;}
 }
