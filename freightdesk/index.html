@@ -250,6 +250,11 @@ tr:hover td{background:#fafafa}
   .sidebar,.topbar,.ov,.br,.edit-ban,.mdel,.madd,.arbtn,.delbtn,.emi-del,.ei,.bot-nav,#installBanner{display:none!important}
   .main{margin-left:0;padding:0}
 }
+.srchbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+.srchbar input{flex:1;min-width:190px;padding:9px 12px;border:1px solid var(--bd);border-radius:var(--rs);font-size:14px;background:var(--sf);color:var(--tx)}
+.srchbar select{padding:9px 10px;border:1px solid var(--bd);border-radius:var(--rs);font-size:13px;background:var(--sf);color:var(--tx)}
+.srchcnt{font-size:12px;color:var(--tx3)}
+.card .srchbar{padding:10px 12px 0;margin:0}
 </style>
 </head>
 <body>
@@ -363,6 +368,7 @@ tr:hover td{background:#fafafa}
   <div class="sb-link" onclick="nav('fleet')"><span class="sb-ic">📋</span>Fleet Orders</div>
   <div class="sb-link" onclick="nav('invoice')"><span class="sb-ic">🧾</span>Transport Invoice</div>
   <div class="sb-link" onclick="nav('cfainvoice')"><span class="sb-ic">📋</span>CFA Invoice</div>
+  <div class="sb-link" onclick="nav('allinv')"><span class="sb-ic">🗂</span>All Invoices</div>
   <div class="sb-link" onclick="nav('payments')"><span class="sb-ic">💳</span>Payments<span class="sb-bdg" id="payBdg" style="display:none;background:var(--gn)">0</span></div>
   <div class="sb-link" onclick="nav('lrinbox')"><span class="sb-ic">📥</span>LR Inbox<span class="sb-bdg" id="lrBdg" style="display:none;background:var(--am)">0</span></div>
   <div class="sb-link" onclick="nav('lrs')"><span class="sb-ic">📁</span>LR Documents</div>
@@ -553,6 +559,7 @@ tr:hover td{background:#fafafa}
 <!-- OVERDUES -->
 <div id="overdue" class="pg">
   <div class="ph"><div><div class="ph-title">Overdues</div><div class="ph-sub">Invoices not yet paid</div></div></div>
+  <div id="odTotal" style="display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin:0 0 12px;padding:12px 14px;background:var(--sf);border:1px solid var(--bd);border-radius:var(--rs)"></div>
   <div class="card"><div class="ch"><span class="ct">Unpaid Invoices</span></div><div class="tw"><table id="odTable"><thead><tr><th>#</th><th>Date</th><th>Invoice No</th><th>Client</th><th>Amount</th><th>Days Old</th><th>Action</th></tr></thead><tbody></tbody></table></div></div>
 </div>
 
@@ -702,6 +709,13 @@ tr:hover td{background:#fafafa}
 </div>
 
 <!-- LR INBOX -->
+<div id="allinv" class="pg">
+  <div class="ph"><div><div class="ph-title">All Invoices</div><div class="ph-sub">Every transport and CFA invoice in one place</div></div></div>
+  <div class="srchbar" style="margin-bottom:6px"><select onchange="aiSet('t',this.value)"><option value="">All types</option><option value="Transport">Transport</option><option value="CFA">CFA</option></select><select onchange="aiSet('s',this.value)"><option value="">Paid + Unpaid</option><option value="paid">Paid</option><option value="unpaid">Unpaid</option></select></div>
+  <div id="aiSum" style="font-size:13px;margin-bottom:10px"></div>
+  <div class="card"><div class="tw"><table id="allInvT"><thead><tr><th>#</th><th>Date</th><th>Invoice No</th><th>Type</th><th>Client / Location</th><th>LR / PO / Route</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody></tbody></table></div></div>
+</div>
+
 <div id="lrinbox" class="pg">
   <div class="ph"><div><div class="ph-title">LR Inbox</div><div class="ph-sub">LR entries from the manager — draft an invoice from each</div></div><button class="btn btn-sm" id="fbSyncBtn" onclick="syncListsToFb()" title="Push trucks/clients/places to manager app" style="margin-left:auto">↑ Sync Lists</button></div>
   <div id="lrInboxBody"><div style="text-align:center;color:var(--tx3);padding:32px;font-size:13px">Not connected to Firebase.</div></div>
@@ -720,6 +734,7 @@ tr:hover td{background:#fafafa}
 <!-- More menu overlay for mobile -->
 <div id="moreMenu" style="display:none;position:fixed;bottom:58px;left:0;right:0;background:var(--nv);z-index:420;padding:10px 0;border-top:1px solid rgba(255,255,255,.08)">
   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0">
+    <div onclick="nav('allinv');closeMore()" style="display:flex;flex-direction:column;align-items:center;padding:12px 0;cursor:pointer;color:rgba(255,255,255,.6);font-size:11px;gap:4px"><span style="font-size:18px">🗂</span>All Inv.</div>
     <div onclick="nav('trips');closeMore()" style="display:flex;flex-direction:column;align-items:center;padding:12px 0;cursor:pointer;color:rgba(255,255,255,.6);font-size:11px;gap:4px"><span style="font-size:18px">🚛</span>Trips</div>
     <div onclick="nav('overdue');closeMore()" style="display:flex;flex-direction:column;align-items:center;padding:12px 0;cursor:pointer;color:rgba(255,255,255,.6);font-size:11px;gap:4px"><span style="font-size:18px">⚠</span>Overdues</div>
     <div onclick="nav('income');closeMore()" style="display:flex;flex-direction:column;align-items:center;padding:12px 0;cursor:pointer;color:rgba(255,255,255,.6);font-size:11px;gap:4px"><span style="font-size:18px">💰</span>Income</div>
@@ -952,6 +967,8 @@ function nav(pg){
   if(pg==='mails'){checkAutoMails();renderMails();}
   if(pg==='lrs'){renderLRTable();populateLRInvList();}
   if(pg==='payments'){renderAgent();if(Date.now()-agentLast>60000)agentCheck(false);}
+  if(pg==='allinv')renderAllInv();
+  srchEnsure(pg);srchApply(pg);
   if(pg==='lrinbox'){renderLrInbox();if(_fbUser&&!_lrUnsub)lrInboxListen();}
   window.scrollTo(0,0);var _mn=document.querySelector('.main');if(_mn){_mn.scrollTop=0;_mn.scrollLeft=0;}
 }
@@ -970,7 +987,7 @@ function render(){
   var upd=invoices.filter(function(i){return !ps.has(i.invoice)});
   var b=document.getElementById('odBdg');if(b){if(upd.length){b.style.display='';b.textContent=upd.length;}else b.style.display='none';}
   var mb=document.getElementById('mailBdg');if(mb){var uc=savedMails.filter(function(m){return !m.read}).length;if(uc){mb.style.display='';mb.textContent=uc;}else mb.style.display='none';}
-  renderDash(ps,upd);renderTripsT();renderInvT(ps);renderPayT();renderODT(upd);renderTallyPrev();
+  renderDash(ps,upd);renderTripsT();renderInvT(ps);renderPayT();renderODT(upd);renderTallyPrev();renderAllInv();renderODTotal(upd);
 }
 function renderDash(ps,upd){
   var el=document.getElementById('dashDate');if(el)el.textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
@@ -1667,6 +1684,134 @@ function syncListsToFb(){
   document.getElementById('onboard').style.display='flex';
   if(Object.keys(gU()).length>0){showLoginCard();}
 })();
+
+/* ===== SEARCH BARS + ALL INVOICES (added; does not touch invoice print) ===== */
+var SRCH={},_srchBusy=false,_srchTimer=null,_srchObs=null;
+var SRCH_TBL={invoice:'invTable',cfainvoice:'cfaTable',payments:'payTable',trips:'tripTable',lrs:'lrTable',allinv:'allInvT'};
+function srchActive(){var p=document.querySelector('.pg.active');return p?p.id:'';}
+function srchRows(p){return Array.prototype.filter.call(p.querySelectorAll('tbody tr'),function(r){return !r.closest('#cfaItmCard');});}
+function srchEmptyRow(r){return r.cells.length===1&&r.cells[0].colSpan>1;}
+function srchInvCol(tb){var t=tb.closest('table');if(!t)return -1;var ths=t.querySelectorAll('thead th');for(var i=0;i<ths.length;i++){if(/^(invoice( no\.?)?|bill no\.?)$/i.test((ths[i].textContent||'').trim()))return i;}return -1;}
+function srchEnsure(pg){
+  var p=document.getElementById(pg);if(!p)return;
+  if(document.getElementById('srch_'+pg))return;
+  var bar=document.createElement('div');bar.className='srchbar';bar.id='srch_'+pg;
+  var isDash=(pg==='dashboard');
+  bar.innerHTML='<input type="search" id="srchq_'+pg+'" placeholder="'+(isDash?'Search any invoice no., client, LR… (press Enter)':'Search this page…')+'" autocomplete="off">'
+    +(isDash?'':'<select id="srchs_'+pg+'" style="display:none"><option value="">Sort: default</option><option value="asc">Invoice no. ↑ (low to high)</option><option value="desc">Invoice no. ↓ (high to low)</option></select><span class="srchcnt" id="srchc_'+pg+'"></span>');
+  var inp=bar.querySelector('input');
+  if(isDash){inp.addEventListener('keydown',function(e){if(e.key==='Enter'){SRCH.allinv=SRCH.allinv||{q:'',sort:''};SRCH.allinv.q=inp.value;nav('allinv');var a=document.getElementById('srchq_allinv');if(a)a.value=inp.value;srchApply('allinv');inp.value='';}});}
+  else{
+    SRCH[pg]=SRCH[pg]||{q:'',sort:''};
+    inp.addEventListener('input',function(){SRCH[pg].q=inp.value;srchApply(pg);});
+    bar.querySelector('select').addEventListener('change',function(){SRCH[pg].sort=this.value;srchApply(pg);});
+  }
+  var tid=SRCH_TBL[pg],anchor=null;
+  if(tid){var t=document.getElementById(tid);if(t){anchor=t.closest('.tw')||t;}}
+  if(anchor&&anchor.parentNode){anchor.parentNode.insertBefore(bar,anchor);}
+  else{var ph=p.querySelector('.ph');if(ph&&ph.nextSibling)p.insertBefore(bar,ph.nextSibling);else p.insertBefore(bar,p.firstChild);}
+}
+function srchApply(pg){
+  var p=document.getElementById(pg);if(!p||pg==='dashboard')return;
+  var st=SRCH[pg]||(SRCH[pg]={q:'',sort:''});
+  _srchBusy=true;
+  try{
+    var toks=(st.q||'').toLowerCase().trim().split(/\s+/).filter(Boolean);
+    var total=0,shown=0,sortable=false;
+    // sort (invoice no.) per table that has an Invoice / Bill No column
+    p.querySelectorAll('tbody').forEach(function(tb){
+      if(tb.closest('#cfaItmCard'))return;
+      var rows=Array.prototype.slice.call(tb.children).filter(function(r){return r.tagName==='TR';});
+      rows.forEach(function(r,i){if(r.dataset.o===undefined)r.dataset.o=i;});
+      var col=(pg==='bank')?-1:srchInvCol(tb);
+      if(col>=0&&rows.length>1&&!rows.some(srchEmptyRow)){
+        sortable=true;
+        var real=rows.slice();
+        if(st.sort){
+          real.sort(function(a,b){
+            var x=(a.cells[col]?a.cells[col].textContent:'').trim(),y=(b.cells[col]?b.cells[col].textContent:'').trim();
+            var c=x.localeCompare(y,undefined,{numeric:true,sensitivity:'base'});
+            return st.sort==='desc'?-c:c;
+          });
+        }else{real.sort(function(a,b){return (+a.dataset.o)-(+b.dataset.o);});}
+        real.forEach(function(r){tb.appendChild(r);});
+      }
+    });
+    // filter
+    srchRows(p).forEach(function(r){
+      if(srchEmptyRow(r))return;
+      total++;
+      var t=(r.textContent||'').toLowerCase();
+      var ok=toks.every(function(k){return t.indexOf(k)!==-1;});
+      r.style.display=ok?'':'none';if(ok)shown++;
+    });
+    p.querySelectorAll('.mail-item').forEach(function(r){
+      total++;var t=(r.textContent||'').toLowerCase();var ok=toks.every(function(k){return t.indexOf(k)!==-1;});r.style.display=ok?'':'none';if(ok)shown++;
+    });
+    var lb=p.querySelector('#lrInboxBody');
+    if(lb){Array.prototype.forEach.call(lb.querySelectorAll('div[style*="border-bottom:1px solid var(--bd);padding:14px 16px"]'),function(r){
+      total++;var t=(r.textContent||'').toLowerCase();var ok=toks.every(function(k){return t.indexOf(k)!==-1;});r.style.display=ok?'':'none';if(ok)shown++;});}
+    // hide whole cards (e.g. a truck in Fleet Orders) when nothing inside matches
+    p.querySelectorAll('.card').forEach(function(c){
+      var rs=Array.prototype.filter.call(c.querySelectorAll('tbody tr'),function(r){return !srchEmptyRow(r);});
+      if(!rs.length||c.id==='cfaItmCard')return;
+      if(c.querySelector('.card'))return;
+      c.style.display=(toks.length&&!rs.some(function(r){return r.style.display!=='none';}))?'none':'';
+    });
+    var sel=document.getElementById('srchs_'+pg);if(sel){sel.style.display=sortable?'':'none';if(sel.value!==st.sort)sel.value=st.sort;}
+    var cnt=document.getElementById('srchc_'+pg);
+    if(cnt)cnt.textContent=toks.length?(shown+' of '+total+' shown'):'';
+    var inp=document.getElementById('srchq_'+pg);if(inp&&inp.value!==st.q)inp.value=st.q;
+  }catch(e){}
+  if(_srchObs)_srchObs.takeRecords();
+  _srchBusy=false;
+}
+function srchInit(){
+  document.querySelectorAll('.pg').forEach(function(p){srchEnsure(p.id);});
+  var main=document.querySelector('.main');
+  if(main&&window.MutationObserver&&!_srchObs){
+    _srchObs=new MutationObserver(function(){
+      if(_srchBusy)return;
+      clearTimeout(_srchTimer);
+      _srchTimer=setTimeout(function(){var a=srchActive();if(a){srchEnsure(a);srchApply(a);}},40);
+    });
+    _srchObs.observe(main,{childList:true,subtree:true});
+  }
+}
+/* ---- All Invoices page ---- */
+function aiRows(){
+  var ps=new Set(payments.map(function(p){return p.invoice;}));
+  var rows=[];
+  invoices.forEach(function(inv,i){
+    var route=(inv.ratefrom&&inv.dest)?(inv.ratefrom+'→'+inv.dest):(inv.ratefrom||inv.dest||'');
+    rows.push({type:'Transport',no:inv.invoice||'',date:inv.invdate||'',party:inv.client||'',ref:[route,inv.lr?('LR '+inv.lr):'',inv.po?('PO '+inv.po):'',inv.vehicle||''].filter(Boolean).join(' · '),amt:inv.total||0,paid:ps.has(inv.invoice),idx:i});
+  });
+  (COMPANY.cfaInvoices||[]).forEach(function(c){
+    rows.push({type:'CFA',no:c.billno||'',date:c.billdate||'',party:c.locationLabel||'',ref:c.po?('PO '+c.po):'',amt:c.afterTax||0,paid:ps.has(c.billno),id:c.id});
+  });
+  return rows;
+}
+var _aiType='',_aiStat='';
+function renderAllInv(){
+  var tb=document.querySelector('#allInvT tbody');if(!tb)return;
+  var all=aiRows();
+  all.sort(function(a,b){return (b.date||'').localeCompare(a.date||'')||String(b.no).localeCompare(String(a.no),undefined,{numeric:true});});
+  var rows=all.filter(function(r){return (!_aiType||r.type===_aiType)&&(!_aiStat||(_aiStat==='paid')===r.paid);});
+  var tot=rows.reduce(function(a,r){return a+r.amt;},0),unp=rows.filter(function(r){return !r.paid;}).reduce(function(a,r){return a+r.amt;},0);
+  var sm=document.getElementById('aiSum');
+  if(sm)sm.innerHTML='<b>'+rows.length+'</b> invoices · total <b class="mono">'+fmt(tot)+'</b> · unpaid <b class="mono neg">'+fmt(unp)+'</b>'+(rows.length!==all.length?' <span style="color:var(--tx3)">(filtered from '+all.length+')</span>':'');
+  tb.innerHTML=rows.map(function(r,i){
+    var act=r.type==='Transport'
+      ?'<button class="btn btn-sm" onclick="printInv('+r.idx+')">Print</button> <button class="btn btn-sm" onclick="editInv('+r.idx+')">Edit</button>'
+      :'<button class="btn btn-sm" onclick="printCfaInv('+r.id+')">Print</button> <button class="btn btn-sm" onclick="aiEditCfa('+r.id+')">Edit</button>';
+    return '<tr><td>'+(i+1)+'</td><td>'+fD(r.date)+'</td><td class="mono">'+eQ(r.no)+'</td><td><span class="bdg '+(r.type==='CFA'?'bg-pu':'bg-b')+'">'+r.type+'</span></td><td>'+eQ(r.party)+'</td><td style="font-size:12px;color:var(--tx2)">'+eQ(r.ref)+'</td><td class="mono pos">'+fmt(r.amt)+'</td><td><span class="bdg '+(r.paid?'bg-g':'bg-a')+'">'+(r.paid?'Paid':'Unpaid')+'</span></td><td style="white-space:nowrap">'+act+'</td></tr>';
+  }).join('')||'<tr><td colspan="9" style="text-align:center;color:var(--tx3);padding:16px">No invoices yet</td></tr>';
+}
+function aiEditCfa(id){nav('cfainvoice');setTimeout(function(){editCfaInv(id);},80);}
+function aiSet(k,v){if(k==='t')_aiType=v;else _aiStat=v;renderAllInv();}
+function renderODTotal(upd){var el=document.getElementById('odTotal');if(!el)return;var t=upd.reduce(function(a,i){return a+(i.total||0);},0);var old=upd.filter(function(i){return dAgo(i.invdate)>30;}).reduce(function(a,i){return a+(i.total||0);},0);el.innerHTML='<div>Total pending: <b class="mono neg" style="font-size:18px">'+fmt(t)+'</b></div><div style="color:var(--tx2)">'+upd.length+' unpaid invoice'+(upd.length===1?'':'s')+'</div><div style="color:var(--tx2)">Over 30 days: <b class="mono">'+fmt(old)+'</b></div>';}
+
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',srchInit);else srchInit();
 
 // Set tally default date range
 (function(){var d=new Date(),y=d.getFullYear(),mo=String(d.getMonth()+1).padStart(2,'0'),fr=document.getElementById('tally_f'),to2=document.getElementById('tally_t');if(fr)fr.value=y+'-'+mo+'-01';if(to2)to2.value=y+'-'+mo+'-'+String(new Date(y,d.getMonth()+1,0).getDate()).padStart(2,'0');})();
