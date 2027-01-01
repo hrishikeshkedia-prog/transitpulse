@@ -718,6 +718,12 @@ tr:hover td{background:#fafafa}
     <div class="ib">Open the statement from the HDFC email (type the password on HDFC's own page), choose <b>Account Statement</b>, select all (Ctrl+A), copy (Ctrl+C) and paste below. Nothing is saved until you press Import, and the balance is checked row by row first.</div>
     <textarea id="bk_paste" rows="5" style="width:100%;padding:10px;border:1.5px solid var(--bd);border-radius:var(--rs);font-size:12px" placeholder="Paste the statement text here"></textarea>
     <div class="br"><button class="btn btn-p" onclick="bankPreview()">Check statement</button><button class="btn btn-gh" onclick="document.getElementById('bk_paste').value='';bankPrev=null;renderBankPrev()">Clear</button></div>
+    <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--bd)"><div style="font-size:12.5px;font-weight:600;margin-bottom:6px">Or upload the statement PDF (password-protected is fine)</div>
+      <div class="fgr"><div class="fg"><label>PDF file</label><input type="file" id="bk_file" accept="application/pdf,.pdf"></div>
+      <div class="fg"><label>PDF password (leave empty if none)</label><input type="password" id="bk_pw" class="w180" autocomplete="new-password" autocapitalize="off" spellcheck="false"></div></div>
+      <div class="br"><button class="btn btn-p" onclick="bankPdfRead()">Read PDF</button></div>
+      <div style="font-size:11.5px;color:var(--tx3);margin-top:4px">The PDF is opened inside this browser only. The password is not saved, not sent anywhere, and is wiped from the box as soon as you press the button. The text then goes into the box above for the same checks.</div>
+      <div id="bk_pdfst" style="font-size:12.5px;margin-top:6px"></div></div>
     <div id="bk_prev"></div>
   </div></div>
   <div id="bk_sum"></div>
@@ -885,12 +891,12 @@ function importData(e){var file=e.target.files[0];if(!file)return;var r=new File
 var bankPrev=null,bankMon='',bankCatF='';
 var BANK_CATS=['CEAT receipt','Inter-firm (SSL)','Salary','Advance','Cash withdrawal','Other receipt','Other payment'];
 function bkN(s){return(s===undefined||s===null||s==='-'||s==='')?0:parseFloat(String(s).replace(/,/g,''))||0;}
-function bkIso(d){var m=String(d||'').match(/^(\d\d)[\/-](\d\d)[\/-](\d{4})$/);return m?m[3]+'-'+m[2]+'-'+m[1]:'';}
+function bkIso(d){var m=String(d||'').match(/^(\d\d)[\/-](\d\d)[\/-](\d{4}|\d\d)$/);return m?((m[3].length===2?'20'+m[3]:m[3])+'-'+m[2]+'-'+m[1]):'';}
 function bkP(n){return '\u20B9'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function bkCat(desc,dr,cr){
   var u=String(desc).toUpperCase();
   if(cr>0)return u.indexOf('CEAT')>=0?'CEAT receipt':'Other receipt';
-  if(u.indexOf('SHREE SATI LOGISTICS')>=0)return 'Inter-firm (SSL)';
+  if(u.indexOf('SHREE SATI LOGISTICS')>=0||u.replace(/\s+/g,'').indexOf('SHREESATILOGISTICS')>=0)return 'Inter-firm (SSL)';
   if(/SALAR[IY]/.test(u))return 'Salary';
   if(/SELF\s*-?\s*CHQ/.test(u)||/\bCASH\b/.test(u))return 'Cash withdrawal';
   if(/\bADV(ANCE)?\b/.test(u))return 'Advance';
@@ -903,26 +909,50 @@ function bkParty(desc){
 }
 function bkHead(t){
   function g(re){var m=re.exec(t);return m?parseFloat(m[1].replace(/,/g,'')):null;}
-  var a=/Account number\s*(\d{9,18})/i.exec(t);
+  var a=/Account (?:number|no\.?)\s*:?\s*(\d{9,18})/i.exec(t);
   return{open:g(/Opening Balance[\s:]*\u20B9?\s*([\d,]+\.\d\d)/i),close:g(/Closing Balance(?!\s*\()[\s:]*\u20B9?\s*([\d,]+\.\d\d)/i),
     dr:g(/Debit Amount[\s:]*\u20B9?\s*([\d,]+\.\d\d)/i),cr:g(/Credit Amount[\s:]*\u20B9?\s*([\d,]+\.\d\d)/i),
     dc:g(/Debit Count[\s:]*(\d+)/i),cc:g(/Credit Count[\s:]*(\d+)/i),acct:a?a[1]:''};
 }
 function bkParse(text){
   var t=String(text||'').replace(/\r/g,'').replace(/\t/g,' ').replace(/\u00a0/g,' ');
-  var rx=/^(\d\d\/\d\d\/\d{4})\s+(.*?)\s+(\S+)\s+(\d\d-\d\d-\d{4})\s+(-|[\d,]+\.\d\d)\s+(-|[\d,]+\.\d\d)\s+([\d,]+\.\d\d)$/;
-  var starts=/^\d\d\/\d\d\/\d{4}\s/,rows=[],bad=[],cur=null;
-  function tryRow(s){var m=rx.exec(s.replace(/\s+/g,' ').trim());return m?{date:bkIso(m[1]),desc:m[2],ref:m[3],vdate:bkIso(m[4]),dr:bkN(m[5]),cr:bkN(m[6]),bal:bkN(m[7])}:null;}
-  function flush(){if(cur===null)return;var r=tryRow(cur);if(r)rows.push(r);else bad.push(cur.slice(0,90));cur=null;}
+  var head=bkHead(t);
+  // layout A (SmartStatement / netbanking with '-' in the empty column): date narration ref valuedate debit credit balance
+  var rx=/^(\d\d\/\d\d\/(?:\d{4}|\d\d))\s+(.*?)\s+(\S+)\s+(\d\d[-\/]\d\d[-\/](?:\d{4}|\d\d))\s+(-|[\d,]+\.\d\d)\s+(-|[\d,]+\.\d\d)\s+([\d,]+\.\d\d)$/;
+  // layout B (empty column left blank): only one amount + balance; debit/credit is decided by how the balance moved
+  var rx2=/^(\d\d\/\d\d\/(?:\d{4}|\d\d))\s+(.*?)\s+(\S+)\s+(\d\d[-\/]\d\d[-\/](?:\d{4}|\d\d))\s+([\d,]+\.\d\d)\s+([\d,]+\.\d\d)$/;
+  var starts=/^\d\d\/\d\d\/(?:\d{4}|\d\d)\s/,rows=[],bad=[],cur=null;
+  function tryRow(s){
+    var q=s.replace(/\s+/g,' ').trim(),m=rx.exec(q);
+    if(m)return{date:bkIso(m[1]),desc:m[2],ref:m[3],vdate:bkIso(m[4]),dr:bkN(m[5]),cr:bkN(m[6]),bal:bkN(m[7])};
+    m=rx2.exec(q);if(!m)return null;
+    var a=bkN(m[5]),b=bkN(m[6]),r={date:bkIso(m[1]),desc:m[2],ref:m[3],vdate:bkIso(m[4]),dr:0,cr:0,bal:b},prev=null;
+    if(rows.length)prev=rows[rows.length-1].bal;
+    else if(head.open!==null)prev=head.open;
+    else{var st=bankTx.filter(function(t){return t.date<=r.date;});if(st.length)prev=st[st.length-1].bal;}
+    if(prev===null){
+      // very first row and no opening balance anywhere: decide from the wording, and tell the user to check this row
+      var cr=/\b(CR|CREDIT|DEPOSIT|INT\.?\s*PD|INTEREST|REFUND|REVERSAL)\b/i.test(m[2]);
+      if(cr)r.cr=a;else r.dr=a;r.guess=true;return r;
+    }
+    if(Math.abs(prev-a-b)<0.005)r.dr=a;else if(Math.abs(prev+a-b)<0.005)r.cr=a;else return null;
+    return r;
+  }
+  var lastRow=null,contN=0,lastLen=0;
+  function flush(){if(cur===null)return;var r=tryRow(cur);if(r){rows.push(r);lastRow=r;contN=2;lastLen=r.desc.length;}else bad.push(cur.slice(0,90));cur=null;}
   t.split('\n').forEach(function(l){
     var s=l.trim();if(!s)return;
-    if(starts.test(s)){flush();cur=s;}
-    else if(cur!==null){if(tryRow(cur))flush();else cur+=' '+s;}
+    if(/^Page No/i.test(s)){flush();contN=0;return;}
+    if(starts.test(s)){flush();cur=s;return;}
+    if(cur!==null&&!tryRow(cur)){cur+=' '+s;return;}
+    flush();
+    // text wrapped under a finished row = the rest of its narration (PDF cuts narration at a fixed width, sometimes mid-word)
+    if(lastRow&&contN>0&&lastLen>=39&&s.indexOf(':')<0&&!/STATEMENT|ANALYSIS|HDFC BANK|PAGE|LIMITED$/.test(s)&&!/[a-z]/.test(s)&&s.length<=60){lastRow.desc+=s;lastLen=s.length;contN--;}
   });
   flush();
-  return{rows:rows,bad:bad,head:bkHead(t)};
+  return{rows:rows,bad:bad,head:head};
 }
-function bkKey(r){return[r.date,r.ref,r.dr,r.cr,r.bal].join('|');}
+function bkKey(r){return[r.date,String(r.ref).replace(/^0+(?=\d)/,''),r.dr,r.cr,r.bal].join('|');}
 function bkCheck(p){
   var errs=[],warns=[],r=p.rows,h=p.head,i;
   if(!r.length)return{errs:['No transactions found in the pasted text.'],warns:[]};
@@ -938,7 +968,8 @@ function bkCheck(p){
   if(h.dc!==null&&nd!==h.dc)errs.push('Found '+nd+' debit rows but the header says '+h.dc+'.');
   if(h.cc!==null&&nc!==h.cc)errs.push('Found '+nc+' credit rows but the header says '+h.cc+'.');
   if(h.close!==null&&Math.abs(r[r.length-1].bal-h.close)>0.005)errs.push('Last balance '+bkP(r[r.length-1].bal)+' does not match the header closing balance '+bkP(h.close)+'.');
-  if(h.open===null)warns.push('Opening balance not found in the pasted text, so the first row was not checked.');
+  if(r[0].guess)warns.push('This statement does not show an opening balance, so row 1 ('+r[0].date.split('-').reverse().join('/')+') was read as '+(r[0].dr>0?'a debit':'a credit')+' from its wording. Every row after it is checked against the running balance; please glance at row 1.');
+  else if(h.open===null&&!bankTx.filter(function(t){return t.date<r[0].date;}).length)warns.push('Opening balance not found in the pasted text, so the first row was not checked.');
   // continuity with what is already stored
   var firstD=r[0].date,before=bankTx.filter(function(t){return t.date<firstD;});
   if(before.length&&h.open!==null){var lastB=before[before.length-1].bal;if(Math.abs(lastB-h.open)>0.005)warns.push('This statement opens at '+bkP(h.open)+' but your stored ledger closes at '+bkP(lastB)+' just before it. A period may be missing between them.');}
@@ -1050,6 +1081,75 @@ function renderBank(){
       +'<td class="mono neg">'+(t.dr?bkP(t.dr):'')+'</td><td class="mono pos">'+(t.cr?bkP(t.cr):'')+'</td><td class="mono">'+bkP(t.bal)+'</td><td style="white-space:nowrap">'+mt+'</td></tr>';
   });
   led.innerHTML=th+'</tbody></table></div></div>';
+}
+
+/* ---- Password-protected PDF upload (decrypted and read inside this browser; the password is never stored or sent anywhere) ---- */
+var BK_PDF={
+  js:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',jsSri:'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e',
+  wk:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',wkSri:'sha384-SnzOobpRMLXZ52iJvZm/C0fYw0OQemTXzTjIsdsfMcrCtCEe9qgzxTd3RSklO5x2'};
+function bkLoadPdfJs(){
+  if(window.pdfjsLib&&window.pdfjsLib.GlobalWorkerOptions.workerSrc)return Promise.resolve(window.pdfjsLib);
+  return new Promise(function(res,rej){
+    function worker(){
+      fetch(BK_PDF.wk,{integrity:BK_PDF.wkSri}).then(function(r){if(!r.ok)throw 0;return r.blob();}).then(function(b){
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(b);res(window.pdfjsLib);
+      }).catch(function(){rej(new Error('Could not load the PDF reader (check your internet connection).'));});
+    }
+    if(window.pdfjsLib){worker();return;}
+    var sc=document.createElement('script');sc.src=BK_PDF.js;sc.integrity=BK_PDF.jsSri;sc.crossOrigin='anonymous';
+    sc.onload=worker;sc.onerror=function(){rej(new Error('Could not load the PDF reader (check your internet connection).'));};
+    document.head.appendChild(sc);
+  });
+}
+function bkPdfPageLines(items){
+  var rows=[];
+  items.forEach(function(it){
+    if(!it.str||!it.str.trim())return;
+    var x=it.transform[4],y=it.transform[5],row=null;
+    for(var i=0;i<rows.length;i++){if(Math.abs(rows[i].y-y)<=2.5){row=rows[i];break;}}
+    if(!row){row={y:y,c:[]};rows.push(row);}
+    row.c.push({x:x,w:it.width||0,s:it.str});
+  });
+  rows.sort(function(a,b){return b.y-a.y;});
+  return rows.map(function(r){
+    r.c.sort(function(a,b){return a.x-b.x;});
+    var out='',prevEnd=null;
+    r.c.forEach(function(c){var t=c.s.replace(/\s+$/,'').replace(/^\s+/,'');if(!t)return;
+      if(out&&(prevEnd===null||c.x-prevEnd>1.2||/\s$/.test(out)===false&&/^\s/.test(c.s)))out+=' ';
+      out+=t;prevEnd=c.x+c.w;});
+    return out;
+  }).join('\n');
+}
+function bankPdfRead(){
+  var fi=document.getElementById('bk_file'),pwEl=document.getElementById('bk_pw'),st=document.getElementById('bk_pdfst');
+  var f=fi&&fi.files&&fi.files[0];
+  if(!f){st.innerHTML='<span class="neg">Choose the PDF file first.</span>';return;}
+  var pass=pwEl.value;pwEl.value='';            // password is wiped from the page the moment you press the button
+  st.textContent='Reading the PDF…';
+  var rd=new FileReader();
+  rd.onerror=function(){pass=null;st.innerHTML='<span class="neg">Could not read that file.</span>';};
+  rd.onload=function(){
+    var buf=new Uint8Array(rd.result);
+    bkLoadPdfJs().then(function(lib){
+      var opts={data:buf};if(pass)opts.password=pass;
+      var task=lib.getDocument(opts);pass=null;return task.promise;
+    }).then(function(doc){
+      var n=doc.numPages,i,chain=Promise.resolve(),txt=[];
+      for(i=1;i<=n;i++)(function(p){chain=chain.then(function(){return doc.getPage(p).then(function(pg){return pg.getTextContent();}).then(function(tc){txt.push(bkPdfPageLines(tc.items));});});})(i);
+      return chain.then(function(){return txt.join('\n');});
+    }).then(function(text){
+      if(!/\d\d\/\d\d\/\d\d/.test(text)){st.innerHTML='<span class="neg">No text found in this PDF (it may be a scanned picture). Use the HDFC SmartStatement page instead.</span>';return;}
+      document.getElementById('bk_paste').value=text;fi.value='';
+      st.innerHTML='<span class="pos">PDF read.</span> Check the preview below, then press Import.';
+      bankPreview();
+    }).catch(function(e){
+      pass=null;var nm=e&&e.name;
+      if(nm==='PasswordException')st.innerHTML='<span class="neg">'+(e.code===2?'Wrong password.':'This PDF needs a password.')+' Type it in the password box and press the button again.</span>';
+      else if(nm==='InvalidPDFException')st.innerHTML='<span class="neg">This file is not a readable PDF.</span>';
+      else st.innerHTML='<span class="neg">'+eQ((e&&e.message)||'Could not read the PDF.')+'</span>';
+    });
+  };
+  rd.readAsArrayBuffer(f);
 }
 
 // ══════════ BANK → TALLY (vouchers for bank entries not already covered by Payments) ══════════
