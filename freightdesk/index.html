@@ -978,7 +978,7 @@ function bkCheck(p){
 }
 function bankPreview(){
   var p=bkParse(document.getElementById('bk_paste').value),c=bkCheck(p);
-  var have={};bankTx.forEach(function(t){have[t.id]=1;});
+  var have={};bankTx.forEach(function(t){have[t.id]=1;have[bkKey(t)]=1;});
   var fresh=p.rows.filter(function(r){return!have[bkKey(r)];});
   bankPrev={p:p,c:c,fresh:fresh};renderBankPrev();
 }
@@ -1001,7 +1001,7 @@ function renderBankPrev(){
 function bankImport(){
   if(!bankPrev||bankPrev.c.errs.length||!bankPrev.fresh.length)return;
   var batch=Date.now(),ac=bankPrev.p.head.acct||'';
-  var have={};bankTx.forEach(function(t){have[t.id]=1;});
+  var have={};bankTx.forEach(function(t){have[t.id]=1;have[bkKey(t)]=1;});
   bankPrev.p.rows.forEach(function(r,i){
     var id=bkKey(r);if(have[id])return;have[id]=1;
     bankTx.push({id:id,date:r.date,desc:r.desc,ref:r.ref,vdate:r.vdate,dr:r.dr,cr:r.cr,bal:r.bal,cat:bkCat(r.desc,r.dr,r.cr),party:bkParty(r.desc),batch:batch,seq:i,ac:ac});
