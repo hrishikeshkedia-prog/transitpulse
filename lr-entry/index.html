@@ -647,7 +647,7 @@ function renderCash(){
   rows.forEach(function(c){
     var st=c.status, bd=st==='received'?'bdg-drafted':st==='void'?'bdg-rejected':'bdg-new';
     var vreq=(st==='pending'&&c.voidRequest===true);
-    var label=st==='received'?'Paid in full':st==='void'?'Void':vreq?'Void requested':(c.advRecv!=null?'Part paid':'To receive');
+    var label=st==='received'?'Paid in full':st==='void'?'Void':vreq?'Void requested':(c.advRecv!=null?'Part paid':c.advPaid?'Adv. paid':'To receive');
     var strike=st==='void'?'text-decoration:line-through;opacity:.6;':'';
     var kv=function(k,v){return '<span style="margin-right:12px"><span style="color:var(--tx3)">'+k+'</span> <b>'+v+'</b></span>';};
     h+='<div class="hist-row" style="'+strike+'">'
@@ -656,7 +656,7 @@ function renderCash(){
       +'<div class="hist-meta">'+esc(c.date)+' \u00B7 '+esc(c.truck)+(c.lr?' \u00B7 LR '+esc(c.lr):'')+' \u00B7 '+esc(c.from)+' \u2192 '+esc(c.to)+'</div>'
       +'<div class="hist-meta" style="margin-top:4px">'+kv('Deal',inr(c.deal))+kv('Advance',inr(c.advance))+kv('After job',inr(c.after))+'</div>'
       +(c.note?'<div class="hist-meta">'+esc(c.note)+'</div>':'')
-      +(c.advRecv!=null?'<div class="hist-meta" style="color:var(--gn)">Advance received '+inr(c.advRecv)+' on '+esc(c.advRecvDate||'')+(num(c.advRecv)!==num(c.advance)?' (expected '+inr(c.advance)+')':'')+'</div>':'')
+      +(c.advRecv!=null?'<div class="hist-meta" style="color:var(--gn)">Advance received '+inr(c.advRecv)+' on '+esc(c.advRecvDate||'')+(num(c.advRecv)!==num(c.advance)?' (expected '+inr(c.advance)+')':'')+'</div>':(c.advPaid?'<div class="hist-meta" style="color:var(--am)">Advance paid '+inr(c.advPaidAmt)+' on '+esc(c.advPaidDate||'')+' by manager \u2014 awaiting owner verification</div>':''))
       +(c.finRecv!=null?'<div class="hist-meta" style="color:var(--gn)">Final payment received '+inr(c.finRecv)+' on '+esc(c.finRecvDate||'')+(num(c.finRecv)!==num(c.after)?' (expected '+inr(c.after)+')':'')+'</div>':'')
       +(st==='pending'?'<div class="hist-meta" style="color:var(--am)">Still to receive: <b>'+inr(outstanding(c))+'</b></div>':'')
       +(st==='received'&&outstanding(c)>0?'<div class="hist-meta" style="color:var(--rd)">Closed with '+inr(outstanding(c))+' short of the deal</div>':'')
@@ -666,9 +666,14 @@ function renderCash(){
       +(st==='pending'&&c.voidRequest===false&&c.voidRejectedAt?'<div class="hist-meta" style="color:var(--tx3)">An earlier void request was rejected by the owner.</div>':'');
     if(_cashOpen&&_cashOpen.id===c._id){
       var k=_cashOpen.kind;
-      if(k==='adv'||k==='fin'){
-        h+='<div style="margin-top:8px;display:flex;gap:6px;align-items:center"><input type="number" id="c_recvAmt" inputmode="decimal" value="'+esc(k==='adv'?c.advance:c.after)+'" style="flex:1;padding:8px;border:1.5px solid var(--bd);border-radius:6px;font-size:14px">'
+      if(k==='adv'||k==='fin'||k==='adv_verify'){
+        var _defAmt=(k==='fin')?c.after:(k==='adv_verify'&&c.advPaidAmt!=null?c.advPaidAmt:c.advance);
+        h+='<div style="margin-top:8px;display:flex;gap:6px;align-items:center"><input type="number" id="c_recvAmt" inputmode="decimal" value="'+esc(_defAmt)+'" style="flex:1;padding:8px;border:1.5px solid var(--bd);border-radius:6px;font-size:14px">'
           +'<button class="btn btn-sm btn-g" onclick="confirmReceived(\''+esc(c._id)+'\',\''+k+'\')">Confirm</button>'
+          +'<button class="btn btn-sm" onclick="cashCloseAct()">Cancel</button></div>';
+      } else if(k==='adv_pay'){
+        h+='<div style="margin-top:8px;display:flex;gap:6px;align-items:center"><input type="number" id="c_recvAmt" inputmode="decimal" value="'+esc(c.advance)+'" style="flex:1;padding:8px;border:1.5px solid var(--bd);border-radius:6px;font-size:14px">'
+          +'<button class="btn btn-sm btn-g" onclick="confirmAdvPaid(\''+esc(c._id)+'\')">Confirm paid</button>'
           +'<button class="btn btn-sm" onclick="cashCloseAct()">Cancel</button></div>';
       } else {
         h+='<div style="margin-top:8px;display:flex;gap:6px;align-items:center"><input type="text" id="c_voidWhy" placeholder="Reason (required)" style="flex:1;padding:8px;border:1.5px solid var(--bd);border-radius:6px;font-size:14px">'
@@ -681,10 +686,13 @@ function renderCash(){
         h+='<button class="btn btn-sm btn-r" onclick="approveVoid(\''+esc(c._id)+'\')">Approve void</button>'
           +'<button class="btn btn-sm" onclick="rejectVoid(\''+esc(c._id)+'\')">Reject</button>';
       } else if(isOwnerRole()){
-        if(c.advRecv==null)h+='<button class="btn btn-sm btn-g" onclick="cashOpenAct(\''+esc(c._id)+'\',\'adv\')">Advance received</button>';
+        if(c.advRecv==null&&c.advPaid)h+='<button class="btn btn-sm btn-g" onclick="cashOpenAct(\''+esc(c._id)+'\',\'adv_verify\')">Verify advance received</button>';
+        else if(c.advRecv==null)h+='<button class="btn btn-sm btn-g" onclick="cashOpenAct(\''+esc(c._id)+'\',\'adv\')">Advance received</button>';
         if(c.finRecv==null)h+='<button class="btn btn-sm btn-g" onclick="cashOpenAct(\''+esc(c._id)+'\',\'fin\')">Final payment received</button>';
       }
       if(isOwnerRole()&&!vreq)h+='<button class="btn btn-sm" onclick="cashOpenAct(\''+esc(c._id)+'\',\'void\')">Void</button>';
+      if(isMgr()&&num(c.advance)>0&&c.advRecv==null&&!c.advPaid&&!vreq)h+='<button class="btn btn-sm btn-g" onclick="cashOpenAct(\''+esc(c._id)+'\',\'adv_pay\')">Mark advance paid</button>';
+      if(isMgr()&&c.advPaid&&c.advRecv==null)h+='<span class="hist-meta" style="align-self:center;color:var(--am)">Advance paid \u2014 awaiting owner verification</span>';
       if(isMgr()&&c.createdBy===myEmail()){
         if(vreq)h+='<span class="hist-meta" style="align-self:center">Waiting for owner to approve the void</span>';
         else h+='<button class="btn btn-sm" onclick="cashOpenAct(\''+esc(c._id)+'\',\'void\')">Request void</button>';
@@ -774,10 +782,23 @@ function confirmReceived(id,kind){
   var c=_cash.find(function(x){return x._id===id;})||{};
   var upd={receivedBy:myEmail()};
   var serverTs=firebase.firestore.FieldValue.serverTimestamp();
-  if(kind==='adv'){upd.advRecv=v;upd.advRecvDate=todayISO();upd.advRecvAt=serverTs;}
+  if(kind==='adv'||kind==='adv_verify'){upd.advRecv=v;upd.advRecvDate=todayISO();upd.advRecvAt=serverTs;}
   else {upd.finRecv=v;upd.finRecvDate=todayISO();upd.finRecvAt=serverTs;upd.status='received';}
   db.collection('cash').doc(id).update(upd)
   .then(function(){_cashOpen=null;}).catch(function(e){alert('Could not save: '+e.message);});
+}
+
+function confirmAdvPaid(id){
+  var v=parseFloat(document.getElementById('c_recvAmt').value);
+  if(!(v>=0)){alert('Enter the amount paid.');return;}
+  db.collection('cash').doc(id).update({
+    advPaid:true,advPaidAmt:v,advPaidDate:todayISO(),
+    advPaidAt:firebase.firestore.FieldValue.serverTimestamp(),
+    advPaidBy:myEmail()
+  }).then(function(){
+    _cashOpen=null;
+    notifyOwner(id,false,'adv_paid').catch(function(){});
+  }).catch(function(e){alert('Could not save: '+e.message);});
 }
 
 function confirmVoid(id){
